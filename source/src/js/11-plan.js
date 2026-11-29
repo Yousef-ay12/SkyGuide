@@ -22,6 +22,13 @@ const PLAN = (() => {
          doneT: 'انتهيت', doneP: 'اطّلعت على كل ما اخترته لهذه الليلة. أضِفه الآن إلى «ليلتي»: هناك تجمعه في محطات، وتضيف ملاحظاتك، وتنزّل ملف PDF، وتقود الجولة.', saveAll: 'أضف إلى «ليلتي» وابنِ الجدول', saved: 'حُفظت قائمةً جديدة.', again: 'خطّط لليلة أخرى', openAG: 'افتح ليلتي',
          hintCert: 'مأخوذة من هذا الموقع المعتمد للسماء المظلمة.', hintEst: 'تقدير بحسب حجم المدينة؛ غيّرها إن كنت ستذهب إلى مكان أظلم.', hintOwn: 'اختيارك أنت.', nextPick: 'التالي: ', leave: 'يمكنك ترك الخطوات في أي وقت من الأزرار في الأعلى، وتبقى اختياراتك محفوظة.'}
   };
+  const nightName = (N, ar) => (ar ? 'ليلة ' : 'Night of ') + fmtD(Date.UTC(N.Y, N.M, N.D), ar ? 'ar' : 'en', {day: 'numeric', month: 'short'}) + ' · ' + (ar ? N.pl.ar : N.pl.en);
+  const ymd = N => `${N.Y}-${String(N.M + 1).padStart(2, '0')}-${String(N.D).padStart(2, '0')}`;
+  function list() {
+    let l = P.listId && AG.getList(P.listId);
+    if (!l) { const N = night(); l = AG.newList(nightName(N, state.lang === 'ar'), []); l.sched = {title: '', name: '', date: ymd(N), stops: []}; AG.save(); P.listId = l.id; keep(); }
+    return l;
+  }
   const hm = s => { const [h, m] = String(s || '0:0').split(':').map(Number); return h + (m || 0) / 60; };
   function night() {
     calInit(); const st = CAL.st, pl = placeObj();
@@ -231,7 +238,7 @@ const PLAN = (() => {
       const a = b.dataset.pact;
       if (a === 'next') {
         if (P.step === 2 && !P.picks.length) { const m = card.querySelector('.pnav .pmsg'); if (m) m.textContent = t.none; return; }
-        if (P.step < 4) P.step++;
+        if (P.step < 4) { P.step++; if (P.step >= 3) list(); }   // Science / Stories: the night's list now exists for the + buttons
         else if (P.cur < P.picks.length - 1) { P.cur++; P.step = 3; }
         else P.done = true;
       } else if (a === 'back') {
@@ -239,17 +246,19 @@ const PLAN = (() => {
         else { P.cur--; P.step = 4; }
       } else if (a === 'again') { P = {step: 1, order: P.order, picks: [], cur: 0, cul: P.cul, done: false}; }
       else if (a === 'save') {
-        const N = night(), ar = state.lang === 'ar';
-        const name = (ar ? 'ليلة ' : 'Night of ') + fmtD(Date.UTC(N.Y, N.M, N.D), ar ? 'ar' : 'en', {day: 'numeric', month: 'short'}) + ' · ' + (ar ? N.pl.ar : N.pl.en);
-        const l = AG.newList(name, P.picks.map(x => x.t === 'con' ? {t: 'con', key: x.key, cul: 'science', note: ''} : {t: 'planet', key: 'SOL', ref: x.ref, note: ''}));
-        l.sched = {title: '', name: '', date: `${N.Y}-${String(N.M + 1).padStart(2, '0')}-${String(N.D).padStart(2, '0')}`, stops: []}; AG.save();
-        P.done = false; P.step = 1; keep();
+        const N = night(), ar = state.lang === 'ar', l = list(), id = AG.idOf;
+        P.picks.forEach(x => { const it = x.t === 'con' ? {t: 'con', key: x.key, ref: '', cul: 'science', note: ''} : {t: 'planet', key: 'SOL', ref: x.ref, cul: '', note: ''}; if (!l.items.some(y => id(y) === id(it))) l.items.push(it); });
+        const order = [], used = new Set(), take = y => { if (!used.has(id(y))) { used.add(id(y)); order.push(y); } };
+        P.picks.forEach(x => { if (x.t === 'con') { l.items.filter(y => y.t === 'con' && y.key === x.key).forEach(take); l.items.filter(y => y.key === x.key).forEach(take); } else l.items.filter(y => y.t === 'planet' && y.ref === x.ref).forEach(take); });
+        l.items.forEach(take); l.items = order;
+        l.name = nightName(N, ar); l.sched = Object.assign(l.sched || {stops: []}, {date: ymd(N)}); AG.save();
+        P = {step: 1, order: P.order, picks: [], cur: 0, cul: P.cul, done: false}; keep();
         SCHED.openSchedule(); setCulture('guide'); window.scrollTo({top: 0});
         return;
       }
       PLANrender(); top();
     }));
   }
-  return {render};
+  return {render, list};
 })();
 

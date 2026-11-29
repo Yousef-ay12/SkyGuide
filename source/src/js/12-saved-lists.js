@@ -81,6 +81,12 @@ const AG = (() => {
   function menu(b) {
     const it = JSON.parse(b.dataset.ag), ar = state.lang === 'ar';
     closeMenu();
+    const pl = state.cul === 'plan' && typeof PLAN !== 'undefined' ? PLAN.list() : null;   // Plan a night: its own list
+    if (pl) {
+      const on = toggle(pl, it); refreshButtons();
+      toast(on ? (ar ? `أُضيف إلى «${listName(pl, true)}»` : `Added to ${listName(pl, false)}`) : (ar ? `أُزيل من «${listName(pl, true)}»` : `Removed from ${listName(pl, false)}`));
+      return;
+    }
     if (S.lists.length === 1) {
       const l = S.lists[0], on = toggle(l, it); refreshButtons();
       toast(on ? (ar ? `أُضيف إلى «${listName(l, true)}»` : `Added to ${listName(l, false)}`) : (ar ? `أُزيل من «${listName(l, true)}»` : `Removed from ${listName(l, false)}`));
@@ -326,8 +332,9 @@ const AG = (() => {
     });
   }
   load();
+  function getList(id) { return S.lists.find(x => x.id === id) || null; }
   function newList(name, items) { const l = {id: uid(), name: String(name).slice(0, 60), items: items.slice()}; S.lists.push(l); S.active = l.id; save(); return l; }
-  return {btn, active: () => active(), info, idOf, save, guideHTML, bindGuide, navBar, bindNav, updateCount, importFromHash, detail: detailHTML, lore: loreHTML, chart: chartFig, newList};
+  return {btn, active: () => active(), info, idOf, save, guideHTML, bindGuide, navBar, bindNav, updateCount, importFromHash, detail: detailHTML, lore: loreHTML, chart: chartFig, newList, getList};
 })();
 
 
