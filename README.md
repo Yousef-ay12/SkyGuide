@@ -1,6 +1,6 @@
 # Sky Guide
 
-Constellation stories from seven cultures, science facts, a sky calendar, a tour planner, an observing schedule you can download as a PDF, and a sky map you point at the sky, in English and Arabic.
+Constellation stories from seven cultures, science facts, a sky calendar, a tour planner, an observing schedule you can download as a PDF, a picture or a spreadsheet, and a sky map you point at the sky, in English and Arabic.
 
 Made by Yousef Abdulfattah, Astronomy-Specialist, from Saudi Arabia. Generated with AI (Claude, by Anthropic).
 

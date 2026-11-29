@@ -181,7 +181,7 @@ function calHTML(lang) {
 }
 function calBind(card) {
   const st = CAL.st;
-  const on = (id, f) => { const el = card.querySelector('#' + id); if (el) el.addEventListener('change', () => { f(el.value); calSave(); render(); }); };
+  const on = (id, f) => { const el = card.querySelector('#' + id); if (!el) return; if (el.type === 'time' || el.type === 'date') onPicked(el, v => { f(v); calSave(); }, () => { if (document.body.contains(el)) render(); }); else el.addEventListener('change', () => { f(el.value); calSave(); render(); }); };
   on('cal-place', v => { st.place = v; const P = CALD.places.find(p => p.en === v); if (P && (P.bortle || P.bortle_est)) { st.bortle = P.bortle || P.bortle_est; st.sqm = ''; } });
   on('cal-bortle', v => { st.bortle = +v; st.sqm = ''; });
   on('cal-sqm', v => { st.sqm = v; });

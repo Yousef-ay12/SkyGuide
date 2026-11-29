@@ -47,7 +47,7 @@ const AG = (() => {
     }
     if (it.t === 'dso') {
       const d = findDso(it.key, it.ref); if (!d) return null;
-      return {title: d.name || d.cat, sub: d.cat && d.name ? d.cat : '', color: '#85B7EB', type: (DTYPE[lang][d.type] || TYPES.dso[ar ? 1 : 0]) + ' · ' + (ar ? (byKey[it.key] || {}).ar : (byKey[it.key] || {}).latin)};
+      return {dso: d, title: d.name || d.cat, sub: d.cat && d.name ? d.cat : '', color: '#85B7EB', type: (DTYPE[lang][d.type] || TYPES.dso[ar ? 1 : 0]) + ' · ' + (ar ? (byKey[it.key] || {}).ar : (byKey[it.key] || {}).latin)};
     }
     if (it.t === 'planet') {
       const b = DATA.sci.SOL.bodies.find(x => x.id === it.ref); if (!b) return null;

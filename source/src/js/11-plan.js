@@ -204,15 +204,18 @@ const PLAN = (() => {
   const top = () => { const e = document.getElementById('planbox'); if (e) window.scrollTo({top: Math.max(0, e.getBoundingClientRect().top + scrollY - 70)}); };
   function bind(card, t) {
     const st = CAL.st;
-    card.querySelectorAll('[data-p]').forEach(el => el.addEventListener('change', () => {
-      const k = el.dataset.p, v = el.value;
+    const setP = (k, v) => {
       if (k === 'place') { st.place = v; const P = CALD.places.find(x => x.en === v); if (P && (P.bortle || P.bortle_est)) { st.bortle = P.bortle || P.bortle_est; st.sqm = ''; } }
       else if (k === 'date' && /^\d{4}-\d{2}-\d{2}$/.test(v)) { const [y, m, d] = v.split('-').map(Number); st.month = y + '-' + (m - 1); st.day = d; }
       else if (k === 'from' && v) st.tourStart = v; else if (k === 'to' && v) st.tourEnd = v;
       else if (k === 'bortle') { st.bortle = +v; st.sqm = ''; }
       else if (k === 'other' && v) { if (!P.picks.some(x => x.t === 'con' && x.key === v)) P.picks.push({t: 'con', key: v}); }
-      calSave(); PLANrender();
-    }));
+      calSave();
+    };
+    card.querySelectorAll('[data-p]').forEach(el => {
+      if (el.type === 'date' || el.type === 'time') onPicked(el, v => setP(el.dataset.p, v), () => { if (document.body.contains(el)) PLANrender(); });
+      else el.addEventListener('change', () => { setP(el.dataset.p, el.value); PLANrender(); });
+    });
     card.querySelectorAll('input[name=porder]').forEach(r => r.addEventListener('change', () => { P.order = r.value; keep(); }));
     card.querySelectorAll('[data-pick]').forEach(b => b.addEventListener('click', () => {
       const x = JSON.parse(b.dataset.pick), id = pickId(x), i = P.picks.findIndex(y => pickId(y) === id);

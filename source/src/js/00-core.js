@@ -96,5 +96,11 @@ document.addEventListener('click', ev => { const t = ev.target.closest('.srctab'
   document.querySelectorAll('.srctab').forEach(b => { const on = open && b.dataset.sp === id; b.setAttribute('aria-expanded', on); const pnl = document.getElementById(b.dataset.sp); if (pnl) pnl.hidden = !on; }); if (open && id === 'feedback') fbRender(); });
 function esc(s) { return s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 
-
-
+// Date and time boxes. On iPhone the picker sends a change at every turn of its wheel, and redrawing the page then closes it.
+// So keep each value at once, and redraw only once the picker is closed (a moment later, so a tap on another button still lands).
+function onPicked(el, apply, redraw) {
+  let dirty = false;
+  el.addEventListener('change', () => { apply(el.value); dirty = true; });
+  el.addEventListener('blur', () => { if (dirty) { dirty = false; setTimeout(redraw, 250); } });
+  el.addEventListener('keydown', e => { if (e.key === 'Enter') el.blur(); });
+}
