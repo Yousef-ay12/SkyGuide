@@ -170,7 +170,8 @@ const PLAN = (() => {
     let h = `<p class="psub2">${t.storyFor}</p><div class="ppicks">${avail.map(c => `<button type="button" class="ppick" data-pcul="${c.id}" aria-pressed="${c.id === cul}" style="--cc:var(--c-${c.id})">${esc(c.name)} <span lang="${c.natLang || 'ar'}">${esc(c.nat)}</span></button>`).join('')}</div>`;
     h += linksNote(x, cul, ar);
     const pos = (POS.pos[x.key] || {})[cul];
-    h += `<div class="pstory" style="--cc:var(--c-${cul})"><div style="text-align:end">${AG.btn({t: 'con', key: x.key, cul}, lang, true)}</div>${AG.chart(x.key, pos && pos.face === 'N' && !pos.never)}${AG.lore(x.key, cul, lang)}</div>`;
+    h += `<p class="psub2">${ar ? 'اضغط + بجانب أي قصة لتضيفها إلى جدول الليلة.' : 'Tap + next to a story to add it to tonight\'s schedule.'}</p>`;
+    h += `<div class="pstory" style="--cc:var(--c-${cul})">${AG.chart(x.key, pos && pos.face === 'N' && !pos.never)}${AG.lore(x.key, cul, lang)}</div>`;
     return h;
   }
   function render() {

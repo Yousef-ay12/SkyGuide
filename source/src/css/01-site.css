@@ -107,6 +107,8 @@ h2 { font-family: var(--f-display); font-weight: 400; font-size: clamp(28px, 4vw
 .seen p { margin: 0; max-width: 68ch; }
 .story { margin: 0 0 22px; max-width: 68ch; }
 .story h3 { font-family: var(--f-body); font-weight: 600; font-size: 22px; margin: 0 0 4px; text-wrap: balance; }
+.story h3 { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.story h3 .agsave { flex: none; margin-top: 2px; }
 .story p { margin: 0 0 6px; }
 .src { font-family: var(--f-mono); font-size: 12px; color: var(--muted); line-height: 1.5; }
 .src::before { content: var(--srcl, 'Source · '); color: var(--accent); }

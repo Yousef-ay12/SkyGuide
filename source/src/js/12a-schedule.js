@@ -98,7 +98,8 @@ const SCHED = (() => {
     const inf = AG.info(it, lang) || {title: it.ref || it.key, type: ''}, p = pos.get(idOf(it)), A = lang === 'ar';
     const type = (inf.type || '').split(' · ')[0], cap = type ? type[0].toUpperCase() + type.slice(1) : '';
     const r = {name: inf.title, sub: it.t === 'dso' && inf.sub ? inf.sub : '', type: cap, ra: '—', dec: '—', rise: '—', set: '—', dir: '', alt: null, how: howOf(it, inf, lang), p, note: String(it.note || '').trim()};
-    if (A && it.t === 'star' && inf.sub) { r.name = inf.sub; r.sub = inf.title; }   // Arabic: the star's Arabic name, with its usual name under it
+    if (A && it.t === 'star' && inf.sub) { r.name = inf.sub; r.sub = inf.title; }
+    if (it.t === 'story' && inf.con) r.sub = `${inf.con} · ${inf.culName}`;   // a story: its constellation and culture under its title   // Arabic: the star's Arabic name, with its usual name under it
     if (p === undefined) { r.ra = r.dec = r.rise = r.set = '…'; return r; }
     const q = radecAt(p, t || n.t0 + 20 * 36e5);   // the Sun, Moon and planets: where they are at the stop's time
     if (q) { r.ra = fmtRA(q.ra); r.dec = fmtDec(q.dec); }
@@ -201,7 +202,7 @@ const SCHED = (() => {
       const it = itemOf(l, id), r = row(it, n, lang, t), inf = AG.info(it, lang) || {color: 'var(--line)'};
       const aa = r.p ? altaz(r.p, now, n.pl) : null;
       const where = !aa ? '' : aa.alt > 0 ? (A ? `الآن: نحو ${dirOf(aa.az, 'ar')}، على ارتفاع ${Math.round(aa.alt)}°` : `Now: ${dirOf(aa.az, 'en')}, ${Math.round(aa.alt)}° up`) : (A ? 'الآن: تحت الأفق' : 'Now: below the horizon');
-      const spec = it.t === 'con' ? it.key : it.t === 'star' ? `star:${it.ref}|${it.key}` : it.t === 'dso' ? `dso:${it.ref}|${r.name}` : it.t === 'planet' && PSKY_BODIES.has(it.ref) ? `body:${it.ref}` : it.t === 'pat' ? ((CALP.patterns.find(x => x.id === it.ref) || {}).refCon || '') : '';
+      const spec = it.t === 'con' || it.t === 'story' ? it.key : it.t === 'star' ? `star:${it.ref}|${it.key}` : it.t === 'dso' ? `dso:${it.ref}|${r.name}` : it.t === 'planet' && PSKY_BODIES.has(it.ref) ? `body:${it.ref}` : it.t === 'pat' ? ((CALP.patterns.find(x => x.id === it.ref) || {}).refCon || '') : '';
       h += `<article class="sch-gi${j === 0 ? ' first' : ''}"><div class="sch-gh"><span class="agdot" style="background:${inf.color}"></span><div><h3>${esc(r.name)}</h3><span class="agtype">${esc(r.type)} · ${esc(r.how)}</span></div></div>`;
       if (where) h += `<p class="sch-where">${where}</p>`;
       if (t && r.alt !== null) h += `<p class="sch-rs">${A ? `الساعة ${hm(t, n.pl)}: ` : `At ${hm(t, n.pl)}: `}${esc(whereTxt(r, A))}</p>`;

@@ -33,13 +33,25 @@ const AG = (() => {
     for (const l of lists) for (const d of l) if (d.id === id) return d;
     return null;
   }
-  const TYPES = {con: ['Constellation', 'كوكبة'], star: ['Star', 'نجم'], dso: ['Deep sky', 'جرم سماوي عميق'], planet: ['Planet', 'كوكب'], pat: ['Pattern', 'شكل نجمي']};
+  const TYPES = {con: ['Constellation', 'كوكبة'], star: ['Star', 'نجم'], dso: ['Deep sky', 'جرم سماوي عميق'], planet: ['Planet', 'كوكب'], pat: ['Pattern', 'شكل نجمي'], story: ['Story', 'قصة']};
+  // a story item: {t: 'story', key: constellation, ref: 'culture:index', cul}; index counts the culture's stories in DATA.lore
+  function storyOf(it, lang) {
+    const [cul, i] = String(it.ref).split(':'), e = (DATA.lore[it.key] || {})[cul], k = +i;
+    if (!e || !e.stories || !e.stories[k]) return null;
+    const src = lang === 'ar' && e.ar ? e.ar : e;
+    return {cul, i: k, e, st: src.stories[k] || e.stories[k], ar: src === e.ar};
+  }
   function info(it, lang) {
     const ar = lang === 'ar';
     if (it.t === 'con') {
       const c = byKey[it.key]; if (!c) return null;
       const where = it.cul === 'science' ? (ar ? 'العلم' : 'Science') : CULTURES.find(x => x.id === it.cul) ? (ar ? '' : cname(it.cul) + ' sky') : '';
       return {title: ar ? c.ar : c.latin, sub: ar ? c.latin : c.ar, color: `var(--c-${it.cul === 'science' ? 'science' : it.cul})`, type: TYPES.con[ar ? 1 : 0] + (where ? ' · ' + where : (ar && it.cul !== 'science' ? ' · ' + (CULTURES.find(x => x.id === it.cul) || {nat: ''}).nat : ''))};
+    }
+    if (it.t === 'story') {
+      const c = byKey[it.key], so = storyOf(it, lang); if (!c || !so) return null;
+      const cul = ar ? CUL_NAME_AR[so.cul] : cname(so.cul);
+      return {title: so.st.title, con: ar ? c.ar : c.latin, culName: cul, color: `var(--c-${so.cul})`, type: TYPES.story[ar ? 1 : 0] + ' · ' + cul + ' · ' + (ar ? c.ar : c.latin)};
     }
     if (it.t === 'star') {
       const s = findStar(it.key, it.ref); if (!s) return null;
@@ -119,7 +131,7 @@ const AG = (() => {
   // ---- opening an item, and the bar for stepping through a list's pages ----
   function open(it, listId, i) {
     state.agNav = listId ? {list: listId, i} : null;
-    if (it.t === 'con') { state.focus = null; state.con = it.key; setCulture(it.cul); }
+    if (it.t === 'con' || it.t === 'story') { state.focus = null; state.con = it.key; setCulture(it.t === 'story' ? String(it.ref).split(':')[0] : it.cul); }
     else if (it.t === 'planet') { state.focus = `[data-planet="${it.ref}"]`; state.con = 'SOL'; setCulture('science'); }
     else { state.focus = it.t === 'star' ? `[data-star="${CSS.escape(it.ref)}"]` : it.t === 'dso' ? `[data-dso="${CSS.escape(it.ref)}"]` : null; state.con = it.key; setCulture('science'); }
     window.scrollTo({top: document.getElementById('card').getBoundingClientRect().top + scrollY - 10, behavior: 'smooth'});
@@ -159,7 +171,7 @@ const AG = (() => {
     if (pos) { const oc = state.cul; state.cul = cul; try { h = skyPanel(pos, L, byKey[key]); } finally { state.cul = oc; } }
     h += `<div class="lore${ar ? ' rtl' : ''}"${ar ? ' dir="rtl" lang="ar"' : ' dir="ltr" lang="en"'} style="--srcl:'${ar ? 'المصدر' : 'Source'} · '">`;
     h += `<div class="seen"><span class="lbl">${ar ? 'ماذا رأوا' : 'What they saw'}</span><p>${src.seen}</p></div>`;
-    src.stories.forEach((st, i) => { h += `<article class="story"><h3>${esc(st.title)}</h3><p>${st.text}</p><div class="src" dir="ltr" lang="en">${srcLinks(e.stories[i].source)}</div></article>`; });
+    src.stories.forEach((st, i) => { h += `<article class="story"><h3><span>${esc(st.title)}</span>${btn({t: 'story', key, ref: `${cul}:${i}`, cul}, lang, true)}</h3><p>${st.text}</p><div class="src" dir="ltr" lang="en">${srcLinks(e.stories[i].source)}</div></article>`; });
     if (e.quran) { h += `<div class="qbox"><span class="sect-lbl">${ar ? 'في القرآن الكريم' : 'In the Quran'}</span>`; e.quran.forEach(v => { h += versHTML(v, ar); }); h += `</div>`; }
     h += `</div>`;
     if (e.poem && e.poem.full) h += poemFold(e.poem, ar) + poemMeaning(key, ar);
@@ -186,6 +198,10 @@ const AG = (() => {
         if (it.cul === 'science') return chartFig(it.key) + withCon(it.key, () => sciHTML(it.key, lang));
         const pos = (POS.pos[it.key] || {})[it.cul];
         return chartFig(it.key, pos && pos.face === 'N' && !pos.never) + loreHTML(it.key, it.cul, lang);
+      }
+      if (it.t === 'story') {
+        const so = storyOf(it, lang); if (!so) return '';
+        return `<div class="lore${so.ar ? ' rtl' : ''}" dir="${so.ar ? 'rtl' : 'ltr'}" lang="${so.ar ? 'ar' : 'en'}"><article class="story"><h3>${esc(so.st.title)}</h3><p>${so.st.text}</p><div class="src" dir="ltr" lang="en">${srcLinks(so.e.stories[so.i].source)}</div></article></div>`;
       }
       if (it.t === 'star') { const s = findStar(it.key, it.ref); return s ? `<div class="stars agone">${withCon(it.key, () => starCard(s, lang))}</div>` : ''; }
       if (it.t === 'dso') { const d = findDso(it.key, it.ref); return d ? withCon(it.key, () => dsoHTML([d], lang)) : ''; }
