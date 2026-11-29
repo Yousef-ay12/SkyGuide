@@ -25,6 +25,23 @@ const PSKY = (() => {
     for (const set in d.cul) for (const key in d.cul[set]) { const c = d.cul[set][key]; c.li = c.l.map(l => l.map(h => { const i = H.get(h); return i === undefined ? -1 : i; })); }
     return {n, X, Y, Z, M, C, H, ORD, NM, names: d.names, cul: d.cul, sn: d.sn || {}, dso: d.dso || {}};
   }
+  // ---- where a My night item is (for the schedule): {ra, dec} in degrees (J2000), {body} for the Sun, Moon and planets, or null ----
+  const CO_ALIAS = {TrA: ['Tra'], Arg: ['Car', 'Pup', 'Vel', 'Pyx'], Oph: ['Oph', 'Ser'], Cen: ['Cen', 'Lup']};
+  function coords(it) {
+    return load().then(() => {
+      const rd = (x, y, z) => ({ra: (Math.atan2(y, x) * R2D + 360) % 360, dec: Math.asin(Math.max(-1, Math.min(1, z))) * R2D});
+      if (it.t === 'planet') return {body: it.ref};
+      if (it.t === 'star') { const h = D.sn[it.ref], i = h === undefined ? undefined : D.H.get(h); return i === undefined ? null : rd(D.X[i], D.Y[i], D.Z[i]); }
+      if (it.t === 'dso') { const q = D.dso[it.ref]; return q ? {ra: q[0], dec: q[1]} : null; }
+      let key = it.key;
+      if (it.t === 'pat') { const pt = (typeof CALP !== 'undefined' && CALP.patterns || []).find(x => x.id === it.ref); key = pt && pt.refCon; }
+      if (key === 'MC') return {ra: 80.89, dec: -69.76};   // the Large Magellanic Cloud
+      const seen = new Set(); let x = 0, y = 0, z = 0;
+      (CO_ALIAS[key] || [key]).forEach(k => { const c = D.cul.w[k]; if (c) c.l.forEach(l => l.forEach(h => { const i = D.H.get(h); if (i !== undefined && !seen.has(i)) { seen.add(i); x += D.X[i]; y += D.Y[i]; z += D.Z[i]; } })); });
+      if (!seen.size) return null;
+      const m = Math.hypot(x, y, z); return rd(x / m, y / m, z / m);
+    });
+  }
   function starCol(bv) {
     if (bv < 0) return '#b9cdff'; if (bv < 0.3) return '#dfe7ff'; if (bv < 0.6) return '#fff8ee'; if (bv < 1.0) return '#ffe8c2'; if (bv < 1.4) return '#ffd29a'; return '#ffb27a';
   }
@@ -654,5 +671,5 @@ const PSKY = (() => {
   // used by the browser tests: a star's place on screen and in the sky (_probe), set the view (_view) or a phone orientation (_ori)
   function _probe(hip) { const i = D.H.get(hip); const cam = camera(), r = cam.r, u = cam.u, f = cam.f, k = (Hh / 2) / Math.tan(fov / 2 * D2R);
     const z = E[i] * f[0] + N[i] * f[1] + U[i] * f[2]; return {x: W / 2 + k * (E[i] * r[0] + N[i] * r[1] + U[i] * r[2]) / z, y: Hh / 2 - k * (E[i] * u[0] + N[i] * u[1] + U[i] * u[2]) / z, alt: Math.asin(U[i]) * R2D, az: norm(Math.atan2(E[i], N[i]) * R2D), W, H: Hh}; }
-  return {open, close, btn, mini, _probe, _view: v => { view = v; mode = 'drag'; draw(); }, _flush: () => { if (raf) { cancelAnimationFrame(raf); frame(); } }, _ori: o => { ori = o; headK = 0; mode = 'sensor'; draw(); }, _state: () => ({mode, fov, nudge, target, faint, fc: el && D ? facing(camera()) : null, fs: sm ? facing({f: sm.f}) : null})};
+  return {open, close, btn, mini, coords, _probe, _view: v => { view = v; mode = 'drag'; draw(); }, _flush: () => { if (raf) { cancelAnimationFrame(raf); frame(); } }, _ori: o => { ori = o; headK = 0; mode = 'sensor'; draw(); }, _state: () => ({mode, fov, nudge, target, faint, fc: el && D ? facing(camera()) : null, fs: sm ? facing({f: sm.f}) : null})};
 })();

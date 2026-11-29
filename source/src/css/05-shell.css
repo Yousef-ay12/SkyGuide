@@ -87,7 +87,7 @@ header.top::before { content: ''; position: absolute; inset: 0; z-index: -1; bac
   .sn-row::-webkit-scrollbar { display: none; }
   /* things that float at the bottom sit above the bar */
   .retpill { bottom: calc(12px + var(--bb)); }
-  .pnav, .agpres .agnav.stk { bottom: calc(8px + var(--bb)); }
+  .pnav, .sch-guide .agnav.stk { bottom: calc(8px + var(--bb)); }
   .offtoast { bottom: calc(14px + var(--bb)); }
   .tournote { bottom: calc(12px + var(--bb)); }
   #agtoast { bottom: calc(18px + var(--bb)); }

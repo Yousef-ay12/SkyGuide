@@ -142,9 +142,6 @@ html.wel-open { overflow: hidden; }
 .cf-chart.chart svg { border: 0; border-radius: 0; max-height: 300px; height: 100%; }
 
 /* My night: plan with these */
-.agplanrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 4px 0 14px; padding: 12px 14px; border: 1px solid var(--accent); border-radius: 14px; background: color-mix(in srgb, var(--accent) 8%, var(--panel)); }
-.agplanrow .muted { font-size: 15px; }
-.pfromn { margin: 0 0 12px; }
 
 @media (max-width: 380px) { .hub-grid, .cul-grid { grid-template-columns: minmax(0, 1fr); } }
 /* tonight: Moon times, and the best stars and deep-sky objects */

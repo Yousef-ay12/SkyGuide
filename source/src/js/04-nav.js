@@ -6,7 +6,7 @@ const SEC_ICON = {
   science: '<circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-25 12 12)"/>',
   astro: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>'};
 // AstroGuide's pages, and Science's special pages (the rest of Science is the constellations)
-const ASTRO_PAGES = [['astro', 'Overview', 'نظرة عامة'], ['guide', 'My night', 'ليلتي'], ['plan', 'Plan a night', 'خطّط لليلتك'], ['calendar', 'Sky calendar', 'تقويم السماء'], ['quiz', 'Quiz', 'اختبر معلوماتك'], ['learn', 'For guides', 'للمرشدين']];
+const ASTRO_PAGES = [['astro', 'Overview', 'نظرة عامة'], ['plan', 'Plan a night', 'خطّط لليلتك'], ['guide', 'My night', 'ليلتي'], ['calendar', 'Sky calendar', 'تقويم السماء'], ['quiz', 'Quiz', 'اختبر معلوماتك'], ['learn', 'For guides', 'للمرشدين']];
 const SCI_PAGES = [['SCI', 'Overview', 'نظرة عامة'], ['', 'Constellations', 'الكوكبات'], ['SOL', 'Solar System', 'المجموعة الشمسية'], ['STAR', 'Why stars shine', 'لماذا تضيء النجوم'], ['DSO', 'Deep sky', 'الأجرام العميقة'], ['COS', 'Cosmology', 'علم الكون']];
 const SCI_SPECIAL = new Set(SCI_PAGES.map(x => x[0]).filter(Boolean));
 const CUL_AR_SHORT = {arab: 'العرب', greek: 'الإغريق', egypt: 'مصر القديمة', china: 'الصين', japan: 'اليابان', india: 'الهند', safrica: 'جنوب أفريقيا'};
@@ -93,7 +93,9 @@ function syncNav() {
   nav.querySelectorAll('.ntab').forEach(b => { const on = b.dataset.sec === sec; b.setAttribute('aria-pressed', on); b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   const sub = document.getElementById('subnav'); sub.innerHTML = `<div class="sn-row">${subnavHTML(sec, ar)}</div>`; sub.dataset.sec = sec;
   sub.setAttribute('dir', ar ? 'rtl' : 'ltr');
-  const on = sub.querySelector('.sn.on'); if (on && on.scrollIntoView) { const r = sub.querySelector('.sn-row'); if (r.scrollWidth > r.clientWidth) on.scrollIntoView({block: 'nearest', inline: 'center'}); }
+  // keep the open tab in view in the tab row, sideways only: scrolling it into view would also move the whole page (it jumped to the top on every tap)
+  const on = sub.querySelector('.sn.on'), r = sub.querySelector('.sn-row');
+  if (on && r && r.scrollWidth > r.clientWidth) { const a = on.getBoundingClientRect(), b = r.getBoundingClientRect(); r.scrollLeft += (a.left + a.width / 2) - (b.left + b.width / 2); }
   document.querySelectorAll('[data-hlang]').forEach(b => b.setAttribute('aria-pressed', (ar ? 'ar' : 'en') === b.dataset.hlang));
 }
 
@@ -135,7 +137,6 @@ function inList(con, cul) { if (cul === 'science') return !!DATA.sci[con]; if (c
 function firstFor(cul) { const c = DATA.constellations.find(x => !ARAB_SRC.has(x.key) && hasLore(x.key, cul)); return c ? c.key : 'Ori'; }
 function setCulture(id) {
   const wasCal = TOOL_TABS.has(state.cul);
-  if (id === 'plan' && state.cul !== 'plan') try { PLAN.enter(); } catch (e) {}
   state.cul = id;
   if (TOOL_TABS.has(id)) { render(); return; }
   if (wasCal && !byKey[state.con]) state.con = 'Ori';

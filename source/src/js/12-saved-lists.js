@@ -18,18 +18,6 @@ const AG = (() => {
     if (i >= 0) { l.items.splice(i, 1); save(); return false; }
     l.items.push({...it, note: ''}); save(); return true;
   }
-  // what Plan a night can use from the open list: constellations (stars and objects count as their constellation) and planets
-  function plannable() {
-    const out = [], seen = new Set(), sci = k => byKey[k] && DATA.sci[k] && DATA.sci[k].parts;
-    active().items.forEach(it => {
-      let x = null;
-      if (it.t === 'con' && sci(it.key)) x = CULTURES.some(c => c.id === it.cul) ? {t: 'con', key: it.key, cul: it.cul} : {t: 'con', key: it.key};
-      else if ((it.t === 'star' || it.t === 'dso') && sci(it.key)) x = {t: 'con', key: it.key};
-      else if (it.t === 'planet' && PLANETS.includes(it.ref)) x = {t: 'planet', ref: it.ref};
-      if (!x) return; const id = x.t + ':' + (x.key || x.ref); if (!seen.has(id)) { seen.add(id); out.push(x); }
-    });
-    return out;
-  }
   function total() { return S.lists.reduce((n, l) => n + l.items.length, 0); }
   function updateCount() { const el = document.getElementById('agcount'); if (el) el.textContent = total() ? String(total()) : ''; }
 
@@ -122,7 +110,7 @@ const AG = (() => {
   });
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeMenu(); });
 
-  // ---- opening an item, and the presenting bar ----
+  // ---- opening an item, and the bar for stepping through a list's pages ----
   function open(it, listId, i) {
     state.agNav = listId ? {list: listId, i} : null;
     if (it.t === 'con') { state.focus = null; state.con = it.key; setCulture(it.cul); }
@@ -201,33 +189,6 @@ const AG = (() => {
     return `<p class="muted">${ar ? 'لا تتوفر تفاصيل لهذا العنصر.' : 'No details are available for this item.'}</p>`;
   }
 
-  // ---- presenting a list, inside AstroGuide ----
-  let pres = null;
-  function presHTML(lang) {
-    const ar = lang === 'ar', l = pres && S.lists.find(x => x.id === pres.list);
-    if (!l || !l.items[pres.i]) { pres = null; return null; }
-    const i = pres.i, it = l.items[i], inf = info(it, lang) || {title: it.ref || it.key, sub: '', color: 'var(--line)', type: ''}, n = l.items.length;
-    const nav = cls => `<div class="agnav ${cls}"><button type="button" data-apres="prev"${i === 0 ? ' aria-disabled="true"' : ''}>${ar ? '→ السابق' : '← Previous'}</button><span class="agpos">${i + 1} ${ar ? 'من' : 'of'} ${n} · <b>${esc(inf.title)}</b> <span class="vref">${esc(listName(l, ar))}</span></span><button type="button" data-apres="next"${i === n - 1 ? ' aria-disabled="true"' : ''}>${ar ? 'التالي ←' : 'Next →'}</button><button type="button" data-apres="list">${ar ? 'القائمة' : 'Back to list'}</button></div>`;
-    let h = `<div class="agpres" id="agpres">`;
-    h += `<div class="agph"><span class="agdot" style="background:${inf.color}"></span><div><h3><bdi>${esc(inf.title)}</bdi>${inf.sub ? ` <span class="agsub" ${/[؀-ۿ]/.test(inf.sub) ? 'lang="ar"' : ''}>${esc(inf.sub)}</span>` : ''}</h3><span class="agtype">${esc(inf.type)}</span></div></div>`;
-    h += `<textarea class="agnote" data-anote="${i}" rows="1" placeholder="${ar ? 'ملاحظاتك للحديث…' : 'Your talking points…'}">${esc(it.note || '')}</textarea>`;
-    h += `<div class="agdet">${detailHTML(it, lang)}</div>`;
-    h += `<div class="agdfoot"><button type="button" data-aopen="${i}">${ar ? 'افتح صفحته' : 'Open its page'}</button></div>` + nav('stk') + `</div>`;
-    return h;
-  }
-  function presTop() { const e = document.getElementById('agpres') || document.getElementById('card'); if (e) window.scrollTo({top: Math.max(0, e.getBoundingClientRect().top + scrollY - 8)}); }
-  function presGo(d) {
-    const l = pres && S.lists.find(x => x.id === pres.list); if (!l) return;
-    const j = pres.i + d; if (j < 0 || j >= l.items.length) return;
-    pres.i = j; render(); presTop();
-  }
-  document.addEventListener('keydown', ev => {
-    if (!pres || state.cul !== 'guide' || /INPUT|TEXTAREA|SELECT/.test(ev.target.tagName) || ev.altKey || ev.ctrlKey || ev.metaKey) return;
-    const rtl = state.lang === 'ar';
-    if (ev.key === 'ArrowRight') { ev.preventDefault(); presGo(rtl ? -1 : 1); }
-    else if (ev.key === 'ArrowLeft') { ev.preventDefault(); presGo(rtl ? 1 : -1); }
-  });
-
   // ---- comparison ----
   function compareHTML(items, lang) {
     const ar = lang === 'ar', stars = items.map(it => ({it, s: findStar(it.key, it.ref)})).filter(x => x.s);
@@ -256,10 +217,11 @@ const AG = (() => {
   function guideHTML(lang) {
     const ar = lang === 'ar', l = active();
     let h = `<div class="agw${ar ? ' rtl' : ''}"${ar ? ' dir="rtl" lang="ar"' : ''}>`;
-    if (pres) { const x = presHTML(lang); if (x) return h + x + `</div>`; }
-    h += `<p class="muted" style="max-width:70ch">${ar ? 'أضف الكوكبات والنجوم والأجرام والكواكب بزر «+ ليلتي» في أي صفحة من «التراث والثقافة» و«العلم»، فتجتمع هنا جاهزة لـ«خطّط لليلتك». ويمكنك أن تجعل لكل جولة قائمة، وتضيف ملاحظاتك، وتعرضها عنصرًا بعد عنصر.' : 'Add constellations, stars, deep-sky objects and planets with the + My night button on any page in Heritage & Culture and Science. They gather here, ready for Plan a night. Keep a list for each tour, add your notes, and present them one by one.'}</p>`;
+    if (SCHED.guiding()) return h + SCHED.html(l, lang) + `</div>`;   // guide mode: the stop alone
+    h += `<p class="muted" style="max-width:70ch">${ar ? 'أضف الكوكبات والنجوم والأجرام والكواكب بزر «+ ليلتي» في أي صفحة من «التراث والثقافة» و«العلم»، فتجتمع هنا. اجعل لكل جولة قائمة، وأضف ملاحظاتك، ثم ابنِ جدولها في «الجدول» وقُد الجولة بـ«وضع المرشد».' : 'Add constellations, stars, deep-sky objects and planets with the + My night button on any page in Heritage & Culture and Science. They gather here. Keep a list for each tour, add your notes, then build its schedule under Schedule and lead the tour in Guide mode.'}</p>`;
     h += `<div class="aglists" role="tablist">${S.lists.map(x => `<button type="button" role="tab" class="aglist" data-al="${x.id}" aria-selected="${x.id === l.id}">${esc(listName(x, ar))} <span class="n">${x.items.length}</span></button>`).join('')}<button type="button" class="aglist add" data-anew="1">+ ${ar ? 'قائمة جديدة' : 'New list'}</button></div>`;
-    { const pn = plannable().length; if (pn) h += `<div class="agplanrow"><button type="button" class="pbtn main agplan" data-aact="plan">${ar ? `خطّط لليلة بهذه (${pn}) ←` : `Plan a night with these (${pn}) →`}</button><span class="muted">${ar ? 'الكوكبات والكواكب من هذه القائمة' : 'The constellations and planets in this list'}</span></div>`; }
+    h += SCHED.tabs(l, lang);
+    if (SCHED.on()) return h + SCHED.html(l, lang) + `</div>`;
     h += `<div class="agbar">`;
     if (renaming) h += `<input id="agname" type="text" maxlength="40" value="${esc(l.name)}" placeholder="${ar ? 'اسم القائمة' : 'List name'}"><button type="button" data-aact="rsave">${ar ? 'حفظ' : 'Save name'}</button>`;
     else h += `<button type="button" data-aact="rename">${ar ? 'إعادة التسمية' : 'Rename'}</button>`;
@@ -280,10 +242,10 @@ const AG = (() => {
           <button type="button" data-aup="${i}" aria-label="${ar ? 'إلى الأعلى' : 'Move up'}"${i === 0 ? ' aria-disabled="true"' : ''}>↑</button><button type="button" data-adown="${i}" aria-label="${ar ? 'إلى الأسفل' : 'Move down'}"${i === l.items.length - 1 ? ' aria-disabled="true"' : ''}>↓</button><button type="button" data-arm="${i}" aria-label="${ar ? 'إزالة' : 'Remove'}">✕</button></span></div>
           <textarea class="agnote" data-anote="${i}" rows="1" placeholder="${ar ? 'ملاحظاتك للحديث…' : 'Your talking points…'}">${esc(it.note || '')}</textarea>
           <button type="button" class="agmore" data-adet="${i}" aria-expanded="${openSet.has(idOf(it))}">${openSet.has(idOf(it)) ? (ar ? 'إخفاء التفاصيل ▴' : 'Hide details ▴') : (ar ? 'عرض التفاصيل ▾' : 'Show details ▾')}</button>
-          ${openSet.has(idOf(it)) ? `<div class="agdet">${detailHTML(it, lang)}<div class="agdfoot"><button type="button" data-apresent="${i}">${ar ? 'اعرض من هنا' : 'Present from here'}</button><button type="button" data-aopen="${i}">${ar ? 'افتح صفحته' : 'Open its page'}</button><button type="button" data-adet="${i}">${ar ? 'إخفاء التفاصيل ▴' : 'Hide details ▴'}</button></div></div>` : ''}</li>`;
+          ${openSet.has(idOf(it)) ? `<div class="agdet">${detailHTML(it, lang)}<div class="agdfoot"><button type="button" data-aguide="${i}">${ar ? 'وضع المرشد من هنا' : 'Guide from here'}</button><button type="button" data-aopen="${i}">${ar ? 'افتح صفحته' : 'Open its page'}</button><button type="button" data-adet="${i}">${ar ? 'إخفاء التفاصيل ▴' : 'Hide details ▴'}</button></div></div>` : ''}</li>`;
       }).join('')}</ol>`;
       const nc = l.items.filter(it => it.t === 'star' && cmp.has(idOf(it)));
-      h += `<div class="agbar"><button type="button" data-aact="start" class="agstart">${ar ? 'ابدأ العرض من الأول' : 'Start presenting from item 1'}</button>${l.items.some(it => it.t === 'star') ? `<span class="muted" style="font-size:15px">${nc.length >= 2 ? (ar ? `المقارنة: ${nc.length} نجوم` : `Comparing ${nc.length} stars`) : (ar ? 'اختر نجمين أو أكثر بخانة «قارن» لمقارنتها.' : 'Tick Compare on two or more stars to compare them.')}</span>` : ''}</div>`;
+      h += `<div class="agbar"><button type="button" data-aact="guide" class="agstart">${ar ? 'وضع المرشد' : 'Guide mode'}</button>${l.items.some(it => it.t === 'star') ? `<span class="muted" style="font-size:15px">${nc.length >= 2 ? (ar ? `المقارنة: ${nc.length} نجوم` : `Comparing ${nc.length} stars`) : (ar ? 'اختر نجمين أو أكثر بخانة «قارن» لمقارنتها.' : 'Tick Compare on two or more stars to compare them.')}</span>` : ''}</div>`;
       if (nc.length >= 2) h += compareHTML(nc, lang);
     }
     h += `<p class="vref" style="white-space:normal;margin-top:16px">${ar ? 'تُحفظ قوائمك في هذا المتصفح على جهازك فقط. لنقلها إلى جهاز آخر استعمل «انسخ رابط القائمة»، ثم افتح الرابط هناك أو استعمل «الصق قائمة مُشارَكة».' : 'Your lists are kept in this browser on this device only. To move a list to another device, use Copy list link, then open the link there or use Paste a shared list.'}</p>`;
@@ -322,7 +284,8 @@ const AG = (() => {
   }
   function bindGuide(card) {
     const l = active(), ar = state.lang === 'ar', re = () => render();
-    card.querySelectorAll('[data-al]').forEach(b => b.addEventListener('click', () => { S.active = b.dataset.al; cmp.clear(); openSet.clear(); pres = null; renaming = false; confirmDel = false; save(); re(); }));
+    SCHED.bind(card, l);
+    card.querySelectorAll('[data-al]').forEach(b => b.addEventListener('click', () => { S.active = b.dataset.al; cmp.clear(); openSet.clear(); renaming = false; confirmDel = false; save(); re(); }));
     const nb = card.querySelector('[data-anew]'); if (nb) nb.addEventListener('click', () => { const name = prompt(ar ? 'اسم القائمة الجديدة' : 'Name for the new list', ar ? 'جولة الليلة' : "Tonight's tour"); if (name === null) return; const x = {id: uid(), name: name.trim().slice(0, 40), items: []}; S.lists.push(x); S.active = x.id; save(); re(); });
     card.querySelectorAll('[data-aact]').forEach(b => b.addEventListener('click', () => {
       const a = b.dataset.aact;
@@ -339,21 +302,19 @@ const AG = (() => {
       else if (a === 'pdo') {
         const box = document.getElementById('agpaste'), nl = importPasted(box && box.value);
         if (!nl) { const e = document.getElementById('agpaste-err'); if (e) e.hidden = false; if (box) box.focus(); return; }
-        pasting = null; cmp.clear(); openSet.clear(); pres = null; re(); window.scrollTo({top: 0});
+        pasting = null; cmp.clear(); openSet.clear(); re(); window.scrollTo({top: 0});
         if (nl.again) { delete nl.again; toast(ar ? `لديك هذه القائمة من قبل: «${listName(nl, true)}»` : `You already have this list: "${listName(nl, false)}"`); }
         else toast(ar ? `أُضيفت «${listName(nl, true)}» (${nl.items.length})` : `Added "${listName(nl, false)}" (${nl.items.length} ${nl.items.length === 1 ? 'item' : 'items'})`);
       }
       else if (a === 'share') SHARE.go(l.name || (ar ? 'ليلتي' : 'My night'), shareLink(l));
       else if (a === 'copy') { const link = shareLink(l); (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(link) : Promise.reject()).then(() => toast(ar ? 'نُسخ الرابط' : 'Link copied'), () => { prompt(ar ? 'انسخ هذا الرابط' : 'Copy this link', link); }); }
-      else if (a === 'plan') { PLAN.seed(plannable()); setCulture('plan'); window.scrollTo({top: 0}); }
-      else if (a === 'start' && l.items.length) { pres = {list: l.id, i: 0}; re(); presTop(); }
+      else if (a === 'guide' && l.items.length) SCHED.guide(l);
     }));
     const pb = document.getElementById('agpaste'); if (pb) { pb.addEventListener('input', () => { pasting = pb.value; const e = document.getElementById('agpaste-err'); if (e) e.hidden = true; }); pb.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); card.querySelector('[data-aact="pdo"]').click(); } }); }
     const ni = document.getElementById('agname'); if (ni) ni.addEventListener('keydown', ev => { if (ev.key === 'Enter') { l.name = ni.value.trim().slice(0, 40); renaming = false; save(); re(); } });
-    card.querySelectorAll('[data-aopen]').forEach(b => b.addEventListener('click', () => { const i = +b.dataset.aopen; pres = null; open(l.items[i], l.id, i); }));
+    card.querySelectorAll('[data-aopen]').forEach(b => b.addEventListener('click', () => { const i = +b.dataset.aopen; open(l.items[i], l.id, i); }));
     card.querySelectorAll('[data-adet]').forEach(b => b.addEventListener('click', () => { const it = l.items[+b.dataset.adet], id = idOf(it), was = openSet.has(id); if (was) openSet.delete(id); else openSet.add(id); re(); const li = card.querySelectorAll('.agi')[+b.dataset.adet]; if (li && was && li.getBoundingClientRect().top < 0) li.scrollIntoView({block: 'start'}); }));
-    card.querySelectorAll('[data-apresent]').forEach(b => b.addEventListener('click', () => { pres = {list: l.id, i: +b.dataset.apresent}; re(); presTop(); }));
-    card.querySelectorAll('[data-apres]').forEach(b => b.addEventListener('click', () => { const a = b.dataset.apres; if (a === 'prev') presGo(-1); else if (a === 'next') presGo(1); else { const i = pres ? pres.i : 0; pres = null; re(); const li = card.querySelectorAll('.agi')[i]; if (li) li.scrollIntoView({block: 'center'}); } }));
+    card.querySelectorAll('[data-aguide]').forEach(b => b.addEventListener('click', () => SCHED.guide(l, idOf(l.items[+b.dataset.aguide]))));
     const mv = (i, d) => { const j = i + d; if (j < 0 || j >= l.items.length) return; [l.items[i], l.items[j]] = [l.items[j], l.items[i]]; save(); re(); };
     card.querySelectorAll('[data-aup]').forEach(b => b.addEventListener('click', () => mv(+b.dataset.aup, -1)));
     card.querySelectorAll('[data-adown]').forEach(b => b.addEventListener('click', () => mv(+b.dataset.adown, 1)));
@@ -366,7 +327,7 @@ const AG = (() => {
   }
   load();
   function newList(name, items) { const l = {id: uid(), name: String(name).slice(0, 60), items: items.slice()}; S.lists.push(l); S.active = l.id; save(); return l; }
-  return {btn, plannable, active: () => active(), listName, info, guideHTML, bindGuide, navBar, bindNav, updateCount, importFromHash, total, detail: detailHTML, lore: loreHTML, chart: chartFig, newList};
+  return {btn, active: () => active(), info, idOf, save, guideHTML, bindGuide, navBar, bindNav, updateCount, importFromHash, detail: detailHTML, lore: loreHTML, chart: chartFig, newList};
 })();
 
 

@@ -70,15 +70,15 @@ function astroHubHTML(lang) {
       <button type="button" class="ah-psky" data-psky=""><b>${ar ? 'وجّه هاتفك إلى السماء' : 'Point at the sky'}</b><span>${ar ? 'ارفع هاتفك فيُريك النجوم والكوكبات والكواكب في ذلك الاتجاه' : 'Hold your phone up to see the stars, constellations and planets in that direction'}</span></button>${WX.box(pl, Y, M, D, 'mini')}${tonightMoreHTML(pl, st, Y, M, D, lang)}`;
   } catch (e) {}
   // my night
-  const l = AG.active(), pn = AG.plannable().length;
+  const l = AG.active();
   let mn = `<div class="ah-night"><div class="ah-nh"><span class="sect-lbl">${ar ? `ليلتي · ${l.items.length}` : `My night · ${l.items.length} ${l.items.length === 1 ? 'pick' : 'picks'}`}</span><button type="button" class="ah-link" data-astro="guide">${ar ? 'افتحها' : 'Open'}</button></div>`;
   if (!l.items.length) mn += `<p class="muted ah-empty">${ar ? 'لم تضف شيئًا بعد. اضغط «+ ليلتي» على أي كوكبة أو قصة أو كوكب في «التراث والثقافة» و«العلم».' : 'Nothing added yet. Tap + My night on any constellation, story or planet in Heritage & Culture and Science.'}</p>`;
   else mn += `<ul class="ah-items">${l.items.slice(0, 6).map(it => { const inf = AG.info(it, lang); if (!inf) return ''; return `<li><span class="dot" style="background:${inf.color}"></span><b>${esc(inf.title)}</b><span class="ah-type">${esc(inf.type)}</span></li>`; }).join('')}</ul>${l.items.length > 6 ? `<p class="muted ah-more">${ar ? `و${l.items.length - 6} أخرى` : `and ${l.items.length - 6} more`}</p>` : ''}`;
-  if (pn) mn += `<button type="button" class="pbtn main ah-plan" data-astroplan>${ar ? `خطّط لليلة بهذه (${pn}) ←` : `Plan a night with these (${pn}) →`}</button>`;
+  if (l.items.length) mn += `<button type="button" class="pbtn main ah-plan" data-astrosched>${ar ? 'ابنِ الجدول ←' : 'Build the schedule →'}</button>`;
   mn += `</div>`;
   const card = (id, cls, icon, t, d) => `<button type="button" class="ah-card ${cls}" data-astro="${id}"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${icon}</svg><b>${t}</b><span>${d}</span></button>`;
   h += `<div class="ah-grid"><div class="ah-left">${tonight ? `<div class="ah-box">${tonight}</div>` : ''}${mn}</div><div class="ah-right">`
-    + card('plan', 'gold', '<path d="M4 18l5-6 4 3 7-9"/><circle cx="20" cy="6" r="1.4"/>', ar ? 'خطّط لليلتك' : 'Plan a night', ar ? 'حوّل اختياراتك إلى جولة خطوة بخطوة' : 'Turn your picks into a step-by-step tour')
+    + card('plan', 'gold', '<path d="M4 18l5-6 4 3 7-9"/><circle cx="20" cy="6" r="1.4"/>', ar ? 'خطّط لليلتك' : 'Plan a night', ar ? 'اختر ما يظهر الليلة خطوة بخطوة، ثم ابنِ جدولك' : 'Pick what is up tonight, step by step, then build your schedule')
     + card('calendar', '', '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>', ar ? 'تقويم السماء' : 'Sky calendar', ar ? 'القمر والكواكب والأحداث، شهرًا بشهر' : 'The Moon, planets and events, month by month')
     + `<div class="ah-chips"><button type="button" class="sn" data-astro="guide" style="--cc:var(--accent)">✦ ${ar ? 'ليلتي' : 'My night'}</button><button type="button" class="sn" data-astro="quiz" style="--cc:var(--accent)">${ar ? 'اختبر معلوماتك' : 'Quiz'}</button><button type="button" class="sn" data-astro="learn" style="--cc:var(--accent)">${ar ? 'للمرشدين' : 'For guides'}</button></div>`
     + `</div></div>`;
@@ -89,5 +89,5 @@ document.addEventListener('click', ev => {
   const o = ev.target.closest('[data-ocon]'); if (o) { state.con = o.dataset.ocon; buildList(document.getElementById('q').value); render(); window.scrollTo({top: 0}); return; }
   const tg = ev.target.closest('[data-tgo]'); if (tg) { SEARCH.goTo(tg.dataset.tgo, tg.dataset.ref); return; }
   const a = ev.target.closest('[data-astro]'); if (a) { setCulture(a.dataset.astro); window.scrollTo({top: 0}); return; }
-  if (ev.target.closest('[data-astroplan]')) { PLAN.seed(AG.plannable()); setCulture('plan'); window.scrollTo({top: 0}); }
+  if (ev.target.closest('[data-astrosched]')) { SCHED.openSchedule(); setCulture('guide'); window.scrollTo({top: 0}); }
 });
