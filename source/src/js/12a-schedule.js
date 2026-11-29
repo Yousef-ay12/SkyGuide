@@ -282,14 +282,19 @@ const SCHED = (() => {
         return {r, nm, sub, wh, rs, note, h};
       });
       const bandH = 19, need = bandH + rows.reduce((a, x) => a + x.h, 0);
-      if (y + Math.min(need, bandH + (rows[0] ? rows[0].h : 0)) > PH - M - footNeed) newPage(false);
-      // the stop's band
-      c.fillStyle = '#f4ecda'; c.fillRect(M, y, W, bandH); c.fillStyle = GOLD; P.font('body', 11, 700);
-      P.put(`${T('Stop', 'المحطة')} ${st.k + 1}`, M + 6, 80, y + 13.5, 'start');
-      if (D.timed) { P.font('mono', 9.5, 500); c.fillStyle = GOLD; P.put(`${f(st.t)} – ${f(st.end)}`, M + 80, 140, y + 13.5, 'start'); }
-      y += bandH;
+      // keep a stop on one page: if it does not fit in what is left, start it on a new page
+      // (a stop longer than a whole page still breaks, and its band is repeated as 'continued')
+      const bottom = PH - M - footNeed, fresh = bottom - (M + 56);
+      if (y + need > bottom && (need <= fresh || y + bandH + (rows[0] ? rows[0].h : 0) > bottom)) newPage(false);
+      const band = more => {
+        c.fillStyle = '#f4ecda'; c.fillRect(M, y, W, bandH); c.fillStyle = GOLD; P.font('body', 11, 700);
+        P.put(`${T('Stop', 'المحطة')} ${st.k + 1}${more ? T(' (continued)', ' (تابع)') : ''}`, M + 6, 130, y + 13.5, 'start');
+        if (D.timed) { P.font('mono', 9.5, 500); c.fillStyle = GOLD; P.put(`${f(st.t)} – ${f(st.end)}`, M + (more ? 140 : 80), 140, y + 13.5, 'start'); }
+        y += bandH;
+      };
+      band(false);
       rows.forEach(x => {
-        if (y + x.h > PH - M - footNeed) { newPage(false); }
+        if (y + x.h > bottom) { newPage(false); band(true); }
         const top = y + 14;
         c.fillStyle = INK; P.font('body', 11, 700); x.nm.forEach((t, q) => P.put(t, M + cols[0][0] + 4, cols[0][1] - 10, top + q * 13, 'start'));
         c.fillStyle = SOFT; P.font('body', 9.5); x.sub.forEach((t, q) => P.put(t, M + cols[0][0] + 4, cols[0][1] - 10, top + x.nm.length * 13 + q * 11.5, 'start'));
