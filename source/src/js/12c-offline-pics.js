@@ -66,34 +66,34 @@ const PICSAVE = (() => {
   async function open() {
     const t = T(), b = box(), list = jobs(), have = await count();
     if (busy) return;
-    b.innerHTML = `<b>${esc(t.title)}</b><p>${esc(t.intro(list.length))}</p>${have ? `<p class="ps-have">${esc(t.have(have))}</p>` : ''}
-      <div class="ps-bar" hidden><i></i></div><p class="ps-msg"></p>
-      <div class="hbrow"><button type="button" class="tourbtn ps-go">${esc(t.go)}</button>${have ? `<button type="button" class="tourbtn ps-rm">${esc(t.remove)}</button>` : ''}<button type="button" class="tourbtn ps-x">${esc(t.close)}</button></div>`;
+    b.innerHTML = `<b>${esc(t.title)}</b><p>${esc(t.intro(list.length))}</p>${have ? `<p class="op-have">${esc(t.have(have))}</p>` : ''}
+      <div class="op-bar" hidden><i></i></div><p class="op-msg"></p>
+      <div class="hbrow"><button type="button" class="tourbtn op-go">${esc(t.go)}</button>${have ? `<button type="button" class="tourbtn op-rm">${esc(t.remove)}</button>` : ''}<button type="button" class="tourbtn op-x">${esc(t.close)}</button></div>`;
   }
   async function run() {
-    const t = T(), b = box(), msg = b.querySelector('.ps-msg'), bar = b.querySelector('.ps-bar'), go = b.querySelector('.ps-go');
+    const t = T(), b = box(), msg = b.querySelector('.op-msg'), bar = b.querySelector('.op-bar'), go = b.querySelector('.op-go');
     if (!('caches' in window) || !('serviceWorker' in navigator)) { msg.textContent = t.nosw; return; }
     if (navigator.onLine === false) { msg.textContent = t.offline; return; }
-    busy = true; stop = false; go.textContent = t.cancel; go.classList.replace('ps-go', 'ps-stop'); const rm = b.querySelector('.ps-rm'); if (rm) rm.hidden = true;
+    busy = true; stop = false; go.textContent = t.cancel; go.classList.replace('op-go', 'op-stop'); const rm = b.querySelector('.op-rm'); if (rm) rm.hidden = true;
     try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
     const c = await caches.open(STORE), list = jobs(); let i = 0, ok = 0, done = 0; const missed = []; bar.hidden = false;
     const step = () => { msg.textContent = t.prog(done, list.length); bar.firstChild.style.width = (100 * done / list.length).toFixed(1) + '%'; };
     step();
     const worker = async () => { while (!stop && i < list.length) { const j = list[i++]; if (await one(c, j)) ok++; else missed.push(j.name); done++; step(); } };
     await Promise.all([worker(), worker(), worker(), worker()]);
-    busy = false; const s = b.querySelector('.ps-stop'); if (s) { s.textContent = t.go; s.classList.replace('ps-stop', 'ps-go'); }
+    busy = false; const s = b.querySelector('.op-stop'); if (s) { s.textContent = t.go; s.classList.replace('op-stop', 'op-go'); }
     msg.textContent = stop ? t.stopped(ok) : t.done(ok, list.length);
-    const old = b.querySelector('.ps-miss'); if (old) old.remove();
-    if (!stop && missed.length) { const d = document.createElement('details'); d.className = 'ps-miss'; const sm = document.createElement('summary'); sm.textContent = t.missed(missed.length); const pl = document.createElement('p'); pl.textContent = missed.join(' · '); d.append(sm, pl); msg.after(d); }
+    const old = b.querySelector('.op-miss'); if (old) old.remove();
+    if (!stop && missed.length) { const d = document.createElement('details'); d.className = 'op-miss'; const sm = document.createElement('summary'); sm.textContent = t.missed(missed.length); const pl = document.createElement('p'); pl.textContent = missed.join(' · '); d.append(sm, pl); msg.after(d); }
     if (!stop) bar.firstChild.style.width = '100%';
   }
   document.addEventListener('click', ev => {
     const e = ev.target.closest && ev.target.closest('#picsavebtn, #picsave button'); if (!e) return;
     if (e.id === 'picsavebtn') { open(); return; }
-    if (e.classList.contains('ps-go')) run();
-    else if (e.classList.contains('ps-stop')) stop = true;
-    else if (e.classList.contains('ps-x')) { if (busy) stop = true; document.getElementById('picsave').hidden = true; }
-    else if (e.classList.contains('ps-rm')) { caches.delete(STORE).then(() => { const m = document.querySelector('#picsave .ps-msg'); if (m) m.textContent = T().removed; const h = document.querySelector('#picsave .ps-have'); if (h) h.remove(); e.remove(); }); }
+    if (e.classList.contains('op-go')) run();
+    else if (e.classList.contains('op-stop')) stop = true;
+    else if (e.classList.contains('op-x')) { if (busy) stop = true; document.getElementById('picsave').hidden = true; }
+    else if (e.classList.contains('op-rm')) { caches.delete(STORE).then(() => { const m = document.querySelector('#picsave .op-msg'); if (m) m.textContent = T().removed; const h = document.querySelector('#picsave .op-have'); if (h) h.remove(); e.remove(); }); }
   });
   return {label: () => { const b = document.getElementById('picsavebtn'); if (b) b.lastChild.textContent = ' ' + T().btn; const p = document.getElementById('picsave'); if (p && !p.hidden && !busy) open(); }};
 })();

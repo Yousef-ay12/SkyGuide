@@ -127,12 +127,12 @@ html.gs-open { overflow: hidden; }
 /* Save pictures for offline (Settings) */
 .picsave { margin-top: 10px; padding: 12px 14px; border: 1px solid var(--line, rgba(255,255,255,.14)); border-radius: 12px; background: var(--card, rgba(255,255,255,.04)); font-size: .92rem; }
 .picsave p { margin: 6px 0; overflow-wrap: anywhere; }
-.picsave .ps-bar { height: 8px; border-radius: 99px; background: rgba(127,127,127,.25); overflow: hidden; margin: 8px 0; }
-.picsave .ps-bar i { display: block; height: 100%; width: 0; background: var(--accent, #e3b35a); transition: width .2s; }
-.picsave .ps-msg:empty { display: none; }
+.picsave .op-bar { height: 8px; border-radius: 99px; background: rgba(127,127,127,.25); overflow: hidden; margin: 8px 0; }
+.picsave .op-bar i { display: block; height: 100%; width: 0; background: var(--accent, #e3b35a); transition: width .2s; }
+.picsave .op-msg:empty { display: none; }
 @media (max-width: 350px) { .brandbtn .b-en { font-size: 19px; } .brandbtn { gap: 5px; } .hdtools { gap: 5px; } .setbtn { padding: 6px 8px; } .hlang button { padding: 6px 7px; } }
-.picsave .ps-miss { margin: 4px 0 8px; font-size: 14px; }
-.picsave .ps-miss summary { cursor: pointer; color: var(--muted); }
-.picsave .ps-miss p { margin: 6px 0 0; color: var(--muted); }
+.picsave .op-miss { margin: 4px 0 8px; font-size: 14px; }
+.picsave .op-miss summary { cursor: pointer; color: var(--muted); }
+.picsave .op-miss p { margin: 6px 0 0; color: var(--muted); }
 /* two quick taps on a button press it twice instead of zooming the page (iPhone Safari); pinch zoom still works */
 button, a, summary, label, select, input, [role="button"], [role="tab"], .psky, .psky * { touch-action: manipulation; }
