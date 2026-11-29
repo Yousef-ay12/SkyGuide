@@ -881,6 +881,17 @@ body.psky-open { overflow: hidden; }
 .sch-stop { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); padding: 10px 12px 12px; margin: 0 0 12px; }
 .sch-sh { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: space-between; margin: 0 0 8px; }
 .sch-sh h3 { margin: 0; font-family: var(--f-display); font-weight: 400; font-size: 21px; }
+.sch-fold { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; text-align: start; }
+.sch-chev { width: 9px; height: 9px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); margin: -4px 4px 0 2px; transition: transform .15s; }
+.sch-stop.folded .sch-chev { transform: rotate(-45deg); margin-top: 0; }
+.rtl .sch-stop.folded .sch-chev, [dir="rtl"] .sch-stop.folded .sch-chev { transform: rotate(135deg); }
+.sch-sum { display: none; margin: 0; font-size: 15px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sch-stop.folded .sch-sum { display: block; }
+.sch-stop.folded .sch-body { display: none; }
+.sch-stop.folded { padding-bottom: 10px; }
+.sch-stop.folded .sch-sh { margin-bottom: 2px; }
+.sch-foldall { display: flex; justify-content: flex-end; margin: 0 0 6px; }
+@media (prefers-reduced-motion: reduce) { .sch-chev { transition: none; } }
 .sch-sctl { display: inline-flex; flex-wrap: wrap; gap: 6px; }
 .sch-sctl button, .sch-ctl button, .sch-ctl select, .sch-add select { font: inherit; font-size: 14px; padding: 3px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
 .sch-sctl button[aria-disabled="true"], .sch-ctl button[aria-disabled="true"] { opacity: .4; cursor: default; }

@@ -1,5 +1,5 @@
 /* ---------- My night: an observing schedule built by hand from a list, in stops, with downloads and a guide mode ---------- */
-// Each list can carry a schedule: l.sched = {title, name, date, start, mins, times, pdfNotes, fileLang, stops: [{ids: [item ids]}]}.
+// Each list can carry a schedule: l.sched = {title, name, date, start, mins, times, pdfNotes, fileLang, stops: [{ids: [item ids], fold}]}; fold: true = the stop is folded to one line in the schedule.
 // times: false = no clock time per stop (every stop's 'where to look' is then for the start time).
 // Nothing is placed automatically: the user makes the stops and puts the list's things into them. Each stop gets a time
 // (the start time plus so many minutes per stop). Positions come from the sky map's data (J2000), loaded on demand.
@@ -157,13 +157,21 @@ const SCHED = (() => {
     const f = t => t ? hm(t, n.pl) : '—';
     h += `<p class="sch-sky">${L('Sunset', 'الغروب')} <bdi dir="ltr">${f(sky.sunset)}</bdi> · ${L('Dark from', 'الظلام التام')} <bdi dir="ltr">${f(sky.dark)}</bdi> · ${L('Moon', 'القمر')} ${esc(moonTxt(sky, n, A))} · ${L('Sunrise', 'الشروق')} <bdi dir="ltr">${f(sky.sunrise)}</bdi></p>`;
     if (!sc.stops.length) h += `<div class="agempty"><p><b>${L('No stops yet', 'لا توجد محطات بعد')}</b></p><p>${L('Tap New stop to begin.', 'اضغط «محطة جديدة» لتبدأ.')}</p></div>`;
+    if (sc.stops.length > 1) {
+      const allFolded = sc.stops.every(st => st.fold);
+      h += `<div class="sch-foldall"><button type="button" class="linkbtn" data-sfoldall="${allFolded ? 0 : 1}">${allFolded ? L('Unfold all stops', 'افتح كل المحطات') : L('Fold all stops', 'اطوِ كل المحطات')}</button></div>`;
+    }
     let kk = 0;
     sc.stops.forEach((st, k) => {
       const t = st.ids.length ? stopTime(sc, n, kk++) : null;
-      h += `<section class="sch-stop" aria-label="${L('Stop', 'المحطة')} ${k + 1}"><div class="sch-sh"><h3>${L('Stop', 'المحطة')} ${k + 1}${t && timed(sc) ? ` <span class="sch-time"><bdi dir="ltr">${hm(t, n.pl)}</bdi></span>` : ''}</h3><span class="sch-sctl">`
+      // folded: the header and a one-line summary of what is in the stop; the table and the add box are hidden
+      const names = st.ids.map(id => { const it = itemOf(l, id), inf = it && AG.info(it, lang); return !inf ? '' : A && it.t === 'star' && inf.sub ? inf.sub : inf.title; }).filter(Boolean);
+      const sum = !names.length ? L('Empty', 'فارغة') : `${names.length} · ${names.slice(0, 4).join(A ? '، ' : ', ')}${names.length > 4 ? '…' : ''}`;
+      h += `<section class="sch-stop${st.fold ? ' folded' : ''}" aria-label="${L('Stop', 'المحطة')} ${k + 1}"><div class="sch-sh"><h3><button type="button" class="sch-fold" data-sfold="${k}" aria-expanded="${st.fold ? 'false' : 'true'}" aria-controls="sch-body-${k}"><span class="sch-chev" aria-hidden="true"></span>${L('Stop', 'المحطة')} ${k + 1}${t && timed(sc) ? ` <span class="sch-time"><bdi dir="ltr">${hm(t, n.pl)}</bdi></span>` : ''}</button></h3><span class="sch-sctl">`
         + `<button type="button" data-smove="${k}" data-d="-1" aria-label="${L('Move stop up', 'المحطة إلى الأعلى')}"${k === 0 ? ' aria-disabled="true"' : ''}>↑</button>`
         + `<button type="button" data-smove="${k}" data-d="1" aria-label="${L('Move stop down', 'المحطة إلى الأسفل')}"${k === sc.stops.length - 1 ? ' aria-disabled="true"' : ''}>↓</button>`
-        + `<button type="button" data-sdel="${k}">${L('Remove stop', 'حذف المحطة')}</button></span></div>`;
+        + `<button type="button" data-sdel="${k}">${L('Remove stop', 'حذف المحطة')}</button></span></div>`
+        + `<p class="sch-sum">${esc(sum)}</p><div class="sch-body" id="sch-body-${k}">`;
       if (st.ids.length) {
         const ws = `${L('Where at', 'أين الساعة')} ${hm(t, n.pl)}`;
         h += `<table class="sch-t"><thead><tr><th>${L('Object', 'الجرم')}</th><th>${L('Type', 'النوع')}</th><th>${ws}</th><th>${L('How', 'كيف تراه')}</th><th>${L('RA', 'المطلع المستقيم')}</th><th>${L('Dec', 'الميل')}</th><th>${L('Rise', 'الشروق')}</th><th>${L('Set', 'الغروب')}</th><th><span class="sr">${L('Order', 'ترتيب')}</span></th></tr></thead><tbody>`;
@@ -179,7 +187,7 @@ const SCHED = (() => {
       }
       h += pool.length ? `<label class="sch-add"><span class="sr">${L('Add to stop', 'أضف إلى المحطة')} ${k + 1}</span><select data-sadd="${k}"><option value="">+ ${L('Add from the list…', 'أضف من القائمة…')}</option>${pool.map(opt).join('')}</select></label>`
         : (st.ids.length ? '' : `<p class="muted sch-none">${L('Everything in the list is in a stop. Add more with + My night on any page.', 'كل ما في القائمة موضوع في محطات. أضف المزيد بزر «+ ليلتي» في أي صفحة.')}</p>`);
-      h += `</section>`;
+      h += `</div></section>`;
     });
     h += `<div class="agbar"><button type="button" data-sact="new">+ ${L('New stop', 'محطة جديدة')}</button>`;
     if (pool.length && sc.stops.length) h += `<span class="muted" style="font-size:15px">${A ? `ليست في الجدول بعد: ${pool.length}` : `Not in the schedule yet: ${pool.length}`}</span>`;
@@ -493,6 +501,14 @@ const SCHED = (() => {
     const tm = card.querySelector('[data-stimes]'); if (tm) tm.addEventListener('change', () => { sc.times = tm.checked; re(); });
     card.querySelectorAll('[data-sadd]').forEach(s => s.addEventListener('change', () => { if (s.value) { sc.stops[+s.dataset.sadd].ids.push(s.value); re(); } }));
     card.querySelectorAll('[data-smove]').forEach(b => b.addEventListener('click', () => { const k = +b.dataset.smove, j = k + +b.dataset.d; if (j < 0 || j >= sc.stops.length) return; [sc.stops[k], sc.stops[j]] = [sc.stops[j], sc.stops[k]]; re(); }));
+    const fold = (k, on) => {
+      sc.stops[k].fold = on;
+      const sec = card.querySelector(`[data-sfold="${k}"]`); if (!sec) return;
+      sec.setAttribute('aria-expanded', on ? 'false' : 'true'); sec.closest('.sch-stop').classList.toggle('folded', on);
+    };
+    const foldAllBtn = () => { const b = card.querySelector('[data-sfoldall]'); if (!b) return; const all = sc.stops.every(st => st.fold), A = ar(); b.dataset.sfoldall = all ? 0 : 1; b.textContent = all ? (A ? 'افتح كل المحطات' : 'Unfold all stops') : (A ? 'اطوِ كل المحطات' : 'Fold all stops'); };
+    card.querySelectorAll('[data-sfold]').forEach(b => b.addEventListener('click', () => { const k = +b.dataset.sfold; fold(k, !sc.stops[k].fold); foldAllBtn(); AG.save(); }));
+    const fa = card.querySelector('[data-sfoldall]'); if (fa) fa.addEventListener('click', () => { const on = fa.dataset.sfoldall === '1'; sc.stops.forEach((_, k) => fold(k, on)); foldAllBtn(); AG.save(); });
     card.querySelectorAll('[data-sdel]').forEach(b => b.addEventListener('click', () => { sc.stops.splice(+b.dataset.sdel, 1); re(); }));
     const mv = (s, d) => { const [k, j] = at(s), ids = sc.stops[k].ids, q = j + d; if (q < 0 || q >= ids.length) return; [ids[j], ids[q]] = [ids[q], ids[j]]; re(); };
     card.querySelectorAll('[data-oup]').forEach(b => b.addEventListener('click', () => mv(b.dataset.oup, -1)));
