@@ -59,13 +59,23 @@ header.top::before { content: ''; position: absolute; inset: 0; z-index: -1; bac
   .list { max-height: max(220px, calc(100dvh - var(--hdh) - var(--bb) - 230px)); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: var(--accent) transparent; }
 }
 
+/* the header fits itself (fitHeader in 04-nav.js): .hd-tight hides the button words, .hd-tighter also the Arabic name;
+   the words stay readable to screen readers */
+.hd-tight .setbtn .setlbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.hd-tighter .brandbtn .b-ar { display: none; }
+.hd-tightest .ntab { padding: 7px 9px; gap: 5px; font-size: 15px; }
+.hd-tightest .ntab .n-ic { display: none; }
+.hd-tightest .ntabs { gap: 2px; }
+.hd-tightest .hdtools { gap: 5px; }
+.hd-tightest .brandbtn .b-star { display: none; }
 @media (max-width: 1040px) {
-  .brandbtn .b-ar, .setbtn .setlbl { display: none; }
+  .brandbtn .b-ar { display: none; }
+  .setbtn .setlbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .ntab { padding: 7px 12px; font-size: 15.5px; }
 }
 
 /* phones and small tablets: the three sections move to a bar at the bottom */
-@media (max-width: 760px) {
+@media (max-width: 800px) {
   :root { --hdh: 54px; --bbs: min(6px, env(safe-area-inset-bottom, 0px)); --bb: calc(64px + var(--bbs)); }
   body { padding-bottom: var(--bb); }
   .hd-in { justify-content: space-between; gap: 8px; }
@@ -121,7 +131,7 @@ html.gs-open { overflow: hidden; }
 .gs-alt[lang=ar] { font-family: var(--f-ar); }
 .gs-sub { width: 100%; color: var(--muted); font-size: 14px; }
 .srchbtn .setlbl { margin-inline-start: 2px; }
-@media (max-width: 760px) { .setbtn .setlbl { display: none; } .setbtn { padding: 6px 10px; } }
+@media (max-width: 800px) { .setbtn .setlbl { display: none; } .setbtn { padding: 6px 10px; } }
 @media (max-width: 430px) { .brandbtn .b-ar { display: none; } }
 .starc.flash, .dsos li.flash, .moonf.flash, .cosfold.flash, .plfold.flash, .glo-row.flash { animation: dflash 1.6s ease-out; }
 /* Save pictures for offline (Settings) */

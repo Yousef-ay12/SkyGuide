@@ -15,7 +15,7 @@ const WELCOME = (() => {
   const seen = () => { try { return localStorage.getItem('osms-welcome') === '1'; } catch (e) { return true; } };
   const mark = () => { try { localStorage.setItem('osms-welcome', '1'); } catch (e) {} };
   function html() {
-    const ar = state.lang === 'ar', t = T[ar ? 'ar' : 'en'], phone = matchMedia('(max-width: 760px)').matches;
+    const ar = state.lang === 'ar', t = T[ar ? 'ar' : 'en'], phone = matchMedia('(max-width: 800px)').matches;
     return `<div class="wel-sky" aria-hidden="true"></div><div class="wel-in"${ar ? ' dir="rtl" lang="ar"' : ''}>
       <div class="wel-top"><span class="wel-brand"><span class="b-star">✦</span> Sky Guide <span lang="ar">دليل السماء</span></span>
         <span class="wel-tools"><span class="hlang" role="group" aria-label="Language"><button type="button" data-wlang="en" aria-pressed="${!ar}">EN</button><button type="button" data-wlang="ar" lang="ar" aria-pressed="${ar}">عربي</button></span>

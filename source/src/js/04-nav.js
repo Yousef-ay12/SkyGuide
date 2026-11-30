@@ -82,6 +82,29 @@ function applyChrome() {
   set('#setbtn .setlbl', t.settings); set('#srchbtn .setlbl', ar ? 'بحث' : 'Search'); const sbn = document.getElementById('srchbtn'); if (sbn) sbn.setAttribute('aria-label', ar ? 'ابحث في الموقع كله' : 'Search the whole site'); const hd2 = document.getElementById('setpanel'); if (hd2) { hd2.setAttribute('dir', ar ? 'rtl' : 'ltr'); hd2.classList.toggle('rtl', ar); } set('#index > summary > span:first-child', t.cons); set('.search .sect-lbl', t.search);
   const cnt = document.getElementById('count'); if (cnt && cnt.dataset[L]) cnt.textContent = cnt.dataset[L];
 }
+// On wide screens the three sections sit in the header between the logo and the tools. Fonts and the extra
+// buttons (For kids, the AstroGuide count) change the widths, so the header measures itself: if the sections
+// do not fit, hide the button words, then the Arabic name, then make the section buttons smaller. Phones (sections in the bottom bar) are left alone.
+function fitHeader() {
+  const hd = document.getElementById('top'), nav = document.getElementById('mainnav'); if (!hd || !nav) return;
+  hd.classList.remove('hd-tight', 'hd-tighter', 'hd-tightest');
+  if (getComputedStyle(nav).position === 'fixed') return;
+  const over = () => nav.scrollWidth > nav.clientWidth + 1;
+  if (over()) hd.classList.add('hd-tight');
+  if (over()) hd.classList.add('hd-tighter');
+  if (over()) hd.classList.add('hd-tightest');   // narrow tablets: smaller section buttons without icons
+}
+let fitQ = 0;
+const fitSoon = () => { if (!fitQ) fitQ = requestAnimationFrame(() => { fitQ = 0; fitHeader(); }); };
+function watchHeader() {
+  const hd = document.getElementById('top'), nav = document.getElementById('mainnav'); if (!hd || !nav) return;
+  if (typeof ResizeObserver !== 'undefined') { const ro = new ResizeObserver(fitSoon); ro.observe(hd); ro.observe(nav); }
+  // For kids shown or hidden, the AstroGuide count changing, the language switching
+  new MutationObserver(fitSoon).observe(hd, {subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden']});
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitSoon);
+  fitSoon();
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchHeader); else watchHeader();
 function syncNav() {
   try { qzPromo(); } catch (e) {}
   try { applyChrome(); } catch (e) {}
