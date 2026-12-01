@@ -271,6 +271,7 @@ body.chrome-ar .shtab thead th, body.chrome-ar .shtab tbody th { font-family: va
 .dsoimgbtn { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 6px 12px; min-height: 36px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--ink); font: inherit; font-size: 14.5px; cursor: pointer; }
 .dsoimgbtn[aria-expanded="true"] { border-color: var(--accent); }
 .dsoview { margin: 10px 0 4px; max-width: 520px; display: grid; gap: 8px; }
+.dsoview[hidden] { display: none; }
 .dsoview .dimg { border-radius: 12px; border: 1px solid var(--line); }
 .dsoview .linkbtn { font-size: 15px; }
 .retpill b { color: var(--accent); font-weight: 400; }
