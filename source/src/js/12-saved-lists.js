@@ -18,8 +18,9 @@ const AG = (() => {
     if (i >= 0) { l.items.splice(i, 1); save(); return false; }
     l.items.push({...it, note: ''}); save(); return true;
   }
-  function total() { return S.lists.reduce((n, l) => n + l.items.length, 0); }
-  function updateCount() { const el = document.getElementById('agcount'); if (el) el.textContent = total() ? String(total()) : ''; }
+  // the badge on AstroGuide counts your lists (the ones with something in them), not the things saved in them
+  function lists() { return S.lists.filter(l => l.items.length).length; }
+  function updateCount() { const el = document.getElementById('agcount'), n = lists(); if (el) el.textContent = n ? String(n) : ''; }
 
   // ---- what an item is ----
   function findStar(key, name) {
