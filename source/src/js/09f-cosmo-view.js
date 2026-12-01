@@ -185,7 +185,7 @@ function cosHTML(lang) {
       const kid = KIDS && cosKid(it, g);
       let body = COS_PIC.html(it.en, ar) + (kid ? `<p class="cos-kid">${esc(kid[ar ? 1 : 0])}</p>` : ar ? it.a : it.t);
       if (it.fig && COS_FIG[it.fig]) body += `<figure class="cos-fig">${COS_FIG[it.fig](ar)}</figure>`;
-      if (it.ex) { const ex = it.ex.map(([k, id]) => { const x = {t: 'dso', key: k, ref: id}, inf = AG.info(x, lang); return inf ? `<span class="cos-ex"><button type="button" class="cos-exn" data-con="${k}">${esc(inf.title)}${inf.sub ? ` <span class="muted">${esc(inf.sub)}</span>` : ''}</button>${AG.btn(x, lang, true)}</span>` : ''; }).join('');
+      if (it.ex) { const ex = it.ex.map(([k, id]) => { const x = {t: 'dso', key: k, ref: id}, inf = AG.info(x, lang); return inf ? `<span class="cos-ex"><button type="button" class="cos-exn" data-con="${k}" data-focus="${esc(`[data-dso="${id}"]`)}">${esc(inf.title)}${inf.sub ? ` <span class="muted">${esc(inf.sub)}</span>` : ''}</button>${AG.btn(x, lang, true)}</span>` : ''; }).join('');
         if (ex) body += `<div class="cos-exs"><span class="sect-lbl">${ar ? 'ابحث عنها في السماء' : 'Find them in the sky'}</span>${ex}</div>`; }
       body += `<p class="cos-share">${SHARE.btn('COS-science/' + part.id + '/' + (nTopic++), ar ? it.ar : it.en, lang)}</p>`;
       h += fold(ar ? it.ar : it.en, body);

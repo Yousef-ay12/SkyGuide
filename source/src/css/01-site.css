@@ -266,7 +266,13 @@ body.chrome-ar .shtab thead th, body.chrome-ar .shtab tbody th { font-family: va
 .sh-strip span:last-child { font-size: 14px; color: #b9c0d4; }
 .starfold { max-width: none; }
 .retpill { position: fixed; z-index: 60; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom)); max-width: calc(100vw - 32px); display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 999px; border: 1px solid var(--accent); background: var(--solid, var(--bg)); color: var(--ink); font: inherit; font-size: 16px; cursor: pointer; box-shadow: 0 6px 24px rgba(0,0,0,.35); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.retpill span { overflow: hidden; text-overflow: ellipsis; }
+.retpill span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* a constellation page's deep-sky list: the picture opens under the object */
+.dsoimgbtn { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 6px 12px; min-height: 36px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--ink); font: inherit; font-size: 14.5px; cursor: pointer; }
+.dsoimgbtn[aria-expanded="true"] { border-color: var(--accent); }
+.dsoview { margin: 10px 0 4px; max-width: 520px; display: grid; gap: 8px; }
+.dsoview .dimg { border-radius: 12px; border: 1px solid var(--line); }
+.dsoview .linkbtn { font-size: 15px; }
 .retpill b { color: var(--accent); font-weight: 400; }
 .dcard.flash { animation: dflash 1.6s ease-out; }
 @keyframes dflash { 0%, 40% { box-shadow: 0 0 0 3px var(--accent); } 100% { box-shadow: 0 0 0 0 transparent; } }

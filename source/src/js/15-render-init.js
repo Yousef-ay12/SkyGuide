@@ -1,7 +1,7 @@
 function render() {
   document.documentElement.lang = state.lang;   // so screen readers read the page in the language it is in
   writeHash();
-  setTimeout(() => RET.sync(), 0);
+  setTimeout(() => BACK.sync(), 0);
   { const fp = document.getElementById('feedback'); if (fp && !fp.hidden) fbRender(); }
   document.querySelector('.layout').classList.toggle('cal-mode', TOOL_TABS.has(state.cul) || (state.cul === 'science' && SCI_SPECIAL.has(state.con)) || state.con === 'CUL');
   if (state.cul === 'astro') { const card = document.getElementById('card'); card.style.setProperty('--cc', 'var(--accent)'); card.innerHTML = astroHubHTML(state.lang === 'ar' ? 'ar' : 'en'); return; }
@@ -104,7 +104,7 @@ function render() {
   fitEyebrow(card);
   card.querySelectorAll('[data-cul]').forEach(b => b.addEventListener('click', () => setCulture(b.dataset.cul)));
   card.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => { state.lang = b.dataset.lang; try { localStorage.setItem('osms-lang', state.lang); } catch (e) {} render(); }));
-  card.querySelectorAll('[data-con]').forEach(b => b.addEventListener('click', () => { state.con = b.dataset.con; render(); }));
+  card.querySelectorAll('[data-con]').forEach(b => b.addEventListener('click', () => { state.con = b.dataset.con; if (b.dataset.focus) state.focus = b.dataset.focus; render(); }));   // data-focus: the thing to show on that page
   AG.bindNav(card);
   if (state.cul === 'science' && state.con === 'DSO') DSO_IMG.watch(card);
 }
@@ -135,7 +135,7 @@ function init() {
   const cnt = document.getElementById('count'); cnt.dataset.en = `88 constellations · ${CULTURES.length} cultures · ${total} stories · science`; cnt.dataset.ar = `88 كوكبة · ${CULTURES.length} ثقافات · ${total} قصة · علوم`; cnt.textContent = cnt.dataset[state.lang === 'ar' ? 'ar' : 'en']; chromeLang = null; applyChrome();
   document.getElementById('q').addEventListener('input', ev => buildList(ev.target.value));
   if (matchMedia('(max-width: 860px)').matches) document.getElementById('index').open = false;
-  window.addEventListener('hashchange', () => { if (AG.importFromHash()) { render(); return; } if (readHash()) { if (!hasLore(state.con, state.cul)) state.con = firstFor(state.cul); buildList(document.getElementById('q').value); render(); } });
+  window.addEventListener('hashchange', () => { if (BACK.popped()) return; if (AG.importFromHash()) { render(); return; } if (readHash()) { if (!hasLore(state.con, state.cul)) state.con = firstFor(state.cul); buildList(document.getElementById('q').value); render(); } });
   render();
   WELCOME.first(hadHash);
 }

@@ -141,7 +141,7 @@ function dsoHTML(list, lang) {
     const bits = [DTYPE[lang][d.type] || d.type];
     if (d.dist) bits.push(`${ar ? 'على بعد' : ''} ${distTxt(d.dist, lang)}`.trim());
     if (see) bits.push(see);
-    return `<li data-dso="${esc(d.id)}"><span class="cat">${esc(d.cat || '')}</span><div><div class="dn"><span class="dnm" dir="auto">${esc(d.name || d.cat)}</span><span class="hbtns">${AG.btn({t: 'dso', key: state.con, ref: d.id}, lang, true)}${swBtn(swDsoName(d), 6, lang)}${PSKY.mini('dso:' + d.id + '|' + (d.name || d.cat || d.id), lang)}</span></div><div class="dm">${esc(bits.join(' · '))}</div>${dsoMore(d, ar)}</div></li>`;
+    return `<li data-dso="${esc(d.id)}"><span class="cat">${esc(d.cat || '')}</span><div><div class="dn"><span class="dnm" dir="auto">${esc(d.name || d.cat)}</span><span class="hbtns">${AG.btn({t: 'dso', key: state.con, ref: d.id}, lang, true)}${swBtn(swDsoName(d), 6, lang)}${PSKY.mini('dso:' + d.id + '|' + (d.name || d.cat || d.id), lang)}</span></div><div class="dm">${esc(bits.join(' · '))}</div>${dsoMore(d, ar)}${DSO_POS[d.id] ? `<button type="button" class="dsoimgbtn" data-dsoimg="${esc(d.id)}" aria-expanded="false" aria-controls="dv-${esc(d.id)}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/></svg><span>${ar ? 'اعرض الصورة' : 'View image'}</span></button><div class="dsoview" id="dv-${esc(d.id)}" hidden></div>` : ''}</div></li>`;
   }).join('')}</ul>`;
 }
 function partHTML(p, lang, many) {
@@ -233,40 +233,6 @@ function allDsos() {
 }
 const DSO_SKY2 = id => { const p = DSO_POS[id]; if (!p) return ''; const am = Math.max(8, Math.min(60, Math.round(p[2] * 60))); return `https://archive.stsci.edu/cgi-bin/dss_search?v=poss2ukstu_red&r=${p[0]}&d=${p[1]}&e=J2000&h=${Math.round(am * 0.75)}&w=${am}&f=gif&c=none&fov=NONE&v3=`; };
 const DSO_SKY = id => { const p = DSO_POS[id]; return p ? `https://alasky.cds.unistra.fr/hips-image-services/hips2fits?hips=CDS%2FP%2FDSS2%2Fcolor&width=480&height=360&fov=${p[2]}&projection=TAN&coordsys=icrs&ra=${p[0]}&dec=${p[1]}&format=jpg` : ''; };
-// "Back to the deep-sky object": tapping a constellation on a deep-sky card remembers the card,
-// and the constellation page offers a button that returns straight to it (the phone's back button does the same)
-const RET = (() => {
-  const K = 'osms-ret';
-  const get = () => { try { return JSON.parse(sessionStorage.getItem(K) || 'null'); } catch (e) { return null; } };
-  const put = v => { try { v ? sessionStorage.setItem(K, JSON.stringify(v)) : sessionStorage.removeItem(K); } catch (e) {} };
-  let pill = null;
-  const hide = () => { if (pill) { pill.remove(); pill = null; } };
-  function restore(r) {
-    const go = (n) => { if (n === 0) DSO_LAZY.fillFor(r.id); const a = document.querySelector(`#card .dcard[data-dso="${CSS.escape(r.id)}"]`);
-      if (!a) { if (n < 20) setTimeout(() => go(n + 1), 50); return; }
-      let d = a.closest('details'); while (d) { d.open = true; d = d.parentElement && d.parentElement.closest('details'); }
-      requestAnimationFrame(() => { a.scrollIntoView({block: 'center', behavior: 'instant'}); a.classList.remove('flash'); void a.offsetWidth; a.classList.add('flash'); });
-    };
-    go(0);
-  }
-  function sync() {
-    const r = get(); if (!r) { hide(); return; }
-    const h = location.hash;
-    if (h === r.from) { put(null); hide(); restore(r); return; }       // came back (button or the phone's back)
-    if (h.split('-')[0] !== r.to.split('-')[0]) { put(null); hide(); return; }   // went somewhere else
-    if (pill) { pill.dir = state.lang === 'ar' ? 'rtl' : 'ltr'; pill.querySelector('b').textContent = state.lang === 'ar' ? '→' : '←'; pill.querySelector('span').textContent = label(r); return; }
-    pill = document.createElement('button'); pill.type = 'button'; pill.className = 'retpill'; pill.dir = state.lang === 'ar' ? 'rtl' : 'ltr';
-    pill.innerHTML = `<b aria-hidden="true"></b><span></span>`; pill.querySelector('span').textContent = label(r);
-    pill.querySelector('b').textContent = state.lang === 'ar' ? '→' : '←';
-    pill.addEventListener('click', () => { location.hash = r.from; });
-    document.body.appendChild(pill);
-    if (h === r.to && !r.arrived) { r.arrived = true; put(r); const c = document.getElementById('card'); if (c) window.scrollTo({top: Math.max(0, c.getBoundingClientRect().top + scrollY - 10), behavior: 'instant'}); }
-  }
-  const label = r => state.lang === 'ar' ? `العودة إلى ${r.name}` : `Back to ${r.name}`;
-  document.addEventListener('click', ev => { const a = ev.target.closest && ev.target.closest('.dcard .dm a[href^="#"]'); if (!a) return;
-    const c = a.closest('.dcard'), n = c.querySelector('.dnm bdi'); put({id: c.dataset.dso, name: n ? n.textContent : c.dataset.dso, from: location.hash, to: a.getAttribute('href'), pushed: true}); });
-  return {sync};
-})();
 function dsoCardHTML(o, lang) {
   const d = o.d, ar = lang === 'ar', sc = dsoScope(d), ex = DSO_SEE[d.id] ? DSO_SEE[d.id][ar ? 2 : 1] : '';
   const bits = [esc(DTYPE[lang][d.type] || d.type), `${ar ? 'في' : 'in'} <a href="#${o.key}-science">${esc(ar ? byKey[o.key].ar : byKey[o.key].latin)}</a>`];
@@ -472,9 +438,9 @@ const DSO_IMG = (() => {
   const skyCredit = () => `<span class="dcr">${state.lang === 'ar' ? 'مسح DSS2' : 'DSS2 sky survey'}</span>`;
   async function load(box) {
     if (box.dataset.done) return; box.dataset.done = '1';
-    const alt = (state.lang === 'ar' ? 'صورة ' : 'Picture of ') + (box.closest('.dcard').querySelector('h4 bdi') || {}).textContent;
+    const host = box.closest('[data-dso]'), alt = (state.lang === 'ar' ? 'صورة ' : 'Picture of ') + (host.querySelector('h4 bdi, .dnm') || {}).textContent;
     // a James Webb picture first, where Webb has photographed the object
-    const wb = DSO_WEBB[box.closest('.dcard').dataset.dso];
+    const wb = DSO_WEBB[host.dataset.dso];
     if (wb && !box.dataset.webb) {
       box.dataset.webb = '1'; const img = new Image(); img.alt = alt + ' (James Webb Space Telescope)'; img.decoding = 'async';
       img.onload = () => { box.querySelector('.dph') && box.querySelector('.dph').remove(); box.prepend(img); box.classList.add('ok', 'webb');
@@ -497,7 +463,31 @@ const DSO_IMG = (() => {
   // opening a folded catalogue starts its pictures
   document.addEventListener('toggle', ev => { const d = ev.target; if (!d.matches || !d.matches('.dgroup') || !d.open) return; d.querySelectorAll('.dimg[data-sky]').forEach(b => { if (io) { io.unobserve(b); io.observe(b); } const r = b.getBoundingClientRect(); if (r.width && r.top < innerHeight + 400) load(b); }); }, true);
   addEventListener('online', () => document.querySelectorAll('.dimg[data-done]:not(.ok)').forEach(b => { delete b.dataset.done; delete b.dataset.tried; load(b); }));
-  return {watch};
+  // a constellation page: "View image" opens the picture under the object, with a link to its card on the Deep sky page
+  document.addEventListener('click', ev => {
+    const b = ev.target.closest && ev.target.closest('[data-dsoimg]'); if (!b) return;
+    const id = b.dataset.dsoimg, v = document.getElementById('dv-' + id), ar = state.lang === 'ar', on = b.getAttribute('aria-expanded') !== 'true';
+    if (!v) return;
+    b.setAttribute('aria-expanded', on); b.querySelector('span').textContent = on ? (ar ? 'أخفِ الصورة' : 'Hide image') : (ar ? 'اعرض الصورة' : 'View image');
+    v.hidden = !on; if (!on || v.firstChild) return;
+    const p = DSO_POS[id];
+    v.innerHTML = `<div class="dimg" data-sky="${esc(DSO_SKY(id))}" data-sky2="${esc(DSO_SKY2(id))}" data-wiki="${esc(p[3] || '')}"><span class="dph">${ar ? 'جارٍ تحميل الصورة…' : 'Loading picture…'}</span></div>`
+      + `<button type="button" class="linkbtn" data-dsoopen="${esc(id)}">${ar ? 'افتحه في صفحة الأجرام العميقة ←' : 'Open in Deep sky →'}</button>`;
+    load(v.querySelector('.dimg'));
+  });
+  // ... and that link: the Deep sky page, scrolled to this object's card (Back returns to the constellation)
+  document.addEventListener('click', ev => {
+    const b = ev.target.closest && ev.target.closest('[data-dsoopen]'); if (!b) return;
+    const id = b.dataset.dsoopen; state.con = 'DSO'; state.cul = 'science'; render(); focus(id);
+  });
+  function focus(id, n = 0) {
+    if (n === 0) DSO_LAZY.fillFor(id);
+    const a = document.querySelector(`#card .dcard[data-dso="${CSS.escape(id)}"]`);
+    if (!a) { if (n < 20) setTimeout(() => focus(id, n + 1), 50); return; }
+    let d = a.closest('details'); while (d) { d.open = true; d = d.parentElement && d.parentElement.closest('details'); }
+    requestAnimationFrame(() => { a.scrollIntoView({block: 'center', behavior: 'instant'}); a.classList.remove('flash'); void a.offsetWidth; a.classList.add('flash'); });
+  }
+  return {watch, focus};
 })();
 
 function sciHTML(key, lang) {
