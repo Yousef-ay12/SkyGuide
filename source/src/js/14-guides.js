@@ -1,8 +1,8 @@
-/* ---------- For guides: Communication 101 and Astronomy equipment ---------- */
+/* ---------- For guides: Communication 101, Astronomy equipment and Light pollution ---------- */
 const GUIDES = (() => {
-  const PAGES = [['comm', 'Communication 101', 'أساسيات التواصل'], ['equip', 'Astronomy equipment', 'معدات الرصد الفلكي']];
+  const PAGES = [['comm', 'Communication 101', 'أساسيات التواصل'], ['equip', 'Astronomy equipment', 'معدات الرصد الفلكي'], ['light', 'Light pollution', 'التلوث الضوئي']];
   let page = 'comm';
-  try { const p = localStorage.getItem('osms-gpage'); if (p === 'comm' || p === 'equip') page = p; } catch (e) {}
+  try { const p = localStorage.getItem('osms-gpage'); if (PAGES.some(x => x[0] === p)) page = p; } catch (e) {}
   const nf = (v, d = 0) => Number(v).toLocaleString('en-US', {maximumFractionDigits: d, minimumFractionDigits: d});
   function box(ar, t, body, open) {
     return `<details class="dsofold shfold gfold"${open ? ' open' : ''}><summary><span class="pd-ar" aria-hidden="true">▸</span><span class="df-t">${t}</span><span class="df-h" data-o="${ar ? 'اضغط لعرضه' : 'Tap to show'}" data-c="${ar ? 'اضغط لطيّه' : 'Tap to fold'}"></span></summary><div class="sh-in">${body}</div></details>`;
@@ -347,11 +347,128 @@ ${ask(ar, '"What\'s the hardest question anyone has asked you?" Practise the hon
     w.querySelectorAll('input').forEach(i => i.addEventListener('input', run)); run();
   }
 
+  /* ---------------- Light pollution ---------------- */
+  // Based on the IAU OAD Light Pollution Workshops 1 and 2 (2026). Numbers on energy and birds are DarkSky's and Loss et al. (2014).
+  function lightHTML(ar) {
+    let h = `<p class="dsec-in">${ar
+      ? 'ما التلوث الضوئي، ولماذا يهم، وكيف تقيسه مع مجموعة، وكيف يُصلَح. هذا القسم مبني على ورشتي «التلوث الضوئي» الأولى والثانية في تدريب مرشدي السياحة الفلكية، ويسير في ست محطات:'
+      : 'What light pollution is, why it matters, how to measure it with a group, and how to fix it. This is based on the Light Pollution Workshops 1 and 2 of the astrotourism guide training, and it follows six stops:'}</p>`;
+    h += `<ol class="gstops">${(ar ? ['ما الضوء؟', 'ما التلوث الضوئي؟', 'لماذا يهم', 'قِس سماءك', 'إضاءة مسؤولة', 'أضواء السماء الطبيعية'] : ['What is light?', 'What is light pollution?', 'Why it matters', 'Measure your sky', 'Lighting responsibly', 'The sky\'s own lights']).map(x => `<li>${x}</li>`).join('')}</ol>`;
+
+    // 1. What is light?
+    h += box(ar, stop(ar, 1, ar ? 'ما الضوء؟' : 'What is light?'), ar
+      ? `<p>«الضوء» بالمعنى الشائع للكلمة معرَّف حول <b>رؤية الإنسان</b>. وهناك طريقتان لقياسه:</p>
+<ol class="facts"><li><b>القياس الإشعاعي:</b> قياس الطاقة الخام، كما يفعل الفيزيائي.</li><li><b>القياس الضوئي:</b> وزن تلك الطاقة بحسب استجابة عين الإنسان لها.</li></ol>
+<p>كل رقم تقريبًا تراه على علبة مصباح أو في مواصفات الإضاءة رقمٌ ضوئي، أي موزون بعين الإنسان.</p>
+<p><b>التوزيع الطيفي للقدرة</b> يبيّن مقدار ما يبعثه المصباح من كل لون، طولًا موجيًا بعد طول، عبر الطيف المرئي. إنه «بصمة» نوع المصباح. وعين الإنسان ترى الأخضر الأسطع: تبلغ استجابتها ذروتها عند نحو <b>555 نانومترًا</b>، أي الأصفر المخضر، ثم تنخفض على الجانبين.</p>
+<p>لكن الطيور والحشرات والزواحف والأسماك وثدييات أخرى ترى أطوالًا موجية لا نراها، وعيونها تكيّفت مع الألوان تكيّفًا مختلفًا. فكثير من أخطائنا عن الضوء تأتي من حدود رسمناها حول رؤيتنا نحن.</p>`
+      : `<p>Light, the way the word is generally used, is defined around <b>human vision</b>. There are two ways to measure it:</p>
+<ol class="facts"><li><b>Radiometric:</b> measuring the raw energy, like a physicist would.</li><li><b>Photometric:</b> weighting that energy by how human eyes respond to it.</li></ol>
+<p>Almost every number you see on a lighting spec sheet or a product box is photometric: human-weighted.</p>
+<p>A <b>spectral power distribution</b> (SPD) shows how much of each colour a light puts out, wavelength by wavelength, across the visible band. It is like a unique signature of the type of light. Human eyes see green as the brightest colour: our response peaks at about <b>555 nanometres</b>, yellow-green, and drops off on both sides.</p>
+<p>But birds, insects, reptiles, fish and other mammals can see into ranges we can't, and their eyes have adapted to colours differently. Some of our most basic misconceptions about light come from the boundaries we drew around human vision.</p>`);
+
+    // 2. What is light pollution?
+    const types = ar
+      ? [['الوهج', 'يحدث داخل عينك لا في الجو. ضوء شديد مباشر في مجال رؤيتك يغمر الشبكية. <b>وهج مزعج:</b> تنقبض الحدقة بسرعة فتتعب العين أو تتألم. <b>وهج معطِّل:</b> يتشتت الضوء داخل عدسة العين وسوائلها فيصنع غشاءً من الضوء الشارد يمحو التباين ويعميك عن المحيط المظلم.'],
+         ['توهّج السماء', 'ضوء يفلت إلى الأعلى، مباشرة من المصابيح أو منعكسًا عن أسطح ساطعة كالطرق. تصطدم فوتوناته بجزيئات الهواء وتتشتت، فتصنع غطاءً متوهجًا منتشرًا يمحو النجوم في الخلفية.'],
+         ['الفوضى الضوئية', 'مصابيح كثيرة غير منسقة تتنافس على الانتباه في مجال رؤية واحد. فتضطر عيناك إلى تغيير التركيز باستمرار، فيعجز الدماغ عن تصفية الضجيج ويضيع التباين.'],
+         ['التعدي الضوئي', 'ضوء «يتعدى» إلى أماكن لا يحتاج إليه فيها أحد، مثل مصباح الجار الذي يضيء نافذة غرفة نومك.']]
+      : [['Glare', 'Happens inside your eye, not the atmosphere. A bright light straight in your line of sight floods your retina. <b>Discomfort glare:</b> your pupils rapidly shrink to protect the eye, causing strain or pain. <b>Disability glare:</b> the light scatters inside your eye\'s lens and fluid, making a veil of stray light that destroys contrast and blinds you to darker surroundings.'],
+         ['Skyglow', 'Light escapes upward, directly from fixtures or by reflecting off bright surfaces like roads. The photons hit air molecules and scatter, creating a diffuse, glowing blanket that washes out the background stars.'],
+         ['Clutter', 'Many uncoordinated lights competing for attention in one view. Your eyes keep shifting focus, which overwhelms your brain\'s ability to filter out background noise and ruins contrast.'],
+         ['Light trespass', 'Light "trespassing" where it isn\'t needed, such as a neighbour\'s light shining into your bedroom window.']];
+    h += box(ar, stop(ar, 2, ar ? 'ما التلوث الضوئي؟' : 'What is light pollution?'), (ar
+      ? `<p><b>التلوث الضوئي</b> هو تغيير الإنسان لمستويات الضوء في الخارج عمّا هي عليه طبيعيًا. وسببه <b>الضوء الاصطناعي في الليل</b>. (ضوء القمر طبيعي، فلا يدخل في التعريف.)</p><p>ويُعدّ الضوء ملوِّثًا لأن الشيء يصبح ملوِّثًا حين يزيد مقداره في البيئة على ما يحدث طبيعيًا. وأنواعه أربعة:</p>`
+      : `<p><b>Light pollution</b> is the human-made change of outdoor light levels from those occurring naturally. It is caused by <b>artificial light at night</b> (ALAN). Moonlight is natural, so it is not part of the definition.</p><p>Light counts as a pollutant because anything becomes a pollutant when there is more of it in the environment than would occur naturally. There are four types:</p>`)
+      + `<ul class="facts">${types.map(([t, d]) => `<li><b>${t}:</b> ${d}</li>`).join('')}</ul>`);
+
+    // 3. Why it matters
+    h += box(ar, stop(ar, 3, ar ? 'لماذا يهم' : 'Why it matters'), ar
+      ? `<p><b>طاقة ومال مهدوران.</b> تقدّر منظمة «دارك سكاي» أن ما لا يقل عن 30% من الإضاءة الخارجية في الولايات المتحدة وحدها مهدور، معظمه بمصابيح غير محجوبة، بكلفة نحو 3.3 مليار دولار و21 مليون طن من ثاني أكسيد الكربون كل عام.</p>
+<p><b>الحشرات.</b> أكثر من 60% من اللافقاريات، ومنها الحشرات، ليلية أو تنشط ليلًا في الغالب. ويقع كثير منها في فخ منعكس بصري يجذبها نحو المصابيح.</p>
+<p><b>السلاحف البحرية.</b> حين تخرج صغار السلاحف من أعشاشها في الرمل ليلًا تتجه غريزيًا نحو الأفق الأسطع والأخفض، وهو عادةً القمر فوق البحر، فتقودها الأضواء الاصطناعية إلى اليابسة. والإناث تحتاج إلى شواطئ مظلمة لتعشّش بأمان. والبحر الأحمر موطن لخمسة من الأنواع السبعة الحية: الخضراء، وصقرية المنقار (المهددة بشدة)، وضخمة الرأس، والزيتونية، والجلدية الظهر.</p>
+<p><b>الطيور.</b> كثير من الطيور تهاجر ليلًا مهتدية بالقمر والنجوم. فتجذبها الأضواء إلى المدن، فتدور حولها حتى تُنهك أو تصطدم بالمباني. وفي الولايات المتحدة وحدها تقتل الاصطدامات بالمباني بين 365 و988 مليون طائر سنويًا. ومسار الهجرة الساحلي الغربي على البحر الأحمر يمر على الساحل مباشرة.</p>
+<p><b>الثدييات الكبيرة.</b> كثير منها، خاصة القطط الكبيرة، يتجنب الضوء، فالأماكن المضاءة تقلّص موطنها ووقت نشاطها. والجبال الساحلية وسلسلة الحجاز المتصلة بالعُلا ومحمياتها موطن لقط الرمال والخفافيش والذئب العربي والوشق والنمر العربي المهدد بالانقراض. فالتلوث الضوئي نوع من تآكل الموائل.</p>
+<p><b>الصيد والفريسة.</b> أثر واحد يتسلسل عبر النظام البيئي كله، فكل الكائنات الحية حساسة للضوء الاصطناعي ليلًا.</p>
+<p><b>البشر.</b> لنا ساعة يومية تضبطها دورة الضوء والظلام. والظلام يشير إلى أجسامنا لتنتج <b>الميلاتونين</b>، هرمون النوم والراحة والإصلاح. وقد رُبط التعرض للضوء الاصطناعي ليلًا بارتفاع خطر السكري والسمنة وبعض السرطانات واضطرابات المزاج. والضوء الغني بالأزرق منبّه بشكل خاص، أما الضوء الدافئ المائل إلى الحمرة فأسلم.</p>
+<p><b>السماء والتراث.</b> يمحو التوهج النجوم الخافتة. وفي ثقافات كثيرة تُنقل معرفة السماء شفاهة، فإذا اختفت السماء أجيالًا اختفت القصص معها إلى الأبد، ومعها معرفة بكيفية العيش في بيئة ومكان بعينهما.</p>
+${rule(ar, 'التلوث الضوئي أسهل أنواع التلوث إصلاحًا: أطفئ الضوء أو اخفضه أو وجّهه، فيعود الظلام في الحال.')}`
+      : `<p><b>Wasted energy and money.</b> DarkSky estimates that at least 30% of all outdoor lighting in the United States alone is wasted, mostly by unshielded lights: about $3.3 billion and 21 million tons of carbon dioxide a year.</p>
+<p><b>Insects.</b> More than 60% of invertebrates, including insects, are nocturnal or mostly active at night. Many become trapped around lights by a visual reflex called the dorsal light response.</p>
+<p><b>Sea turtles.</b> When hatchlings emerge from their sand nests at night, they instinctively head for the brightest, lowest horizon, usually the Moon over the sea, so artificial lights lead them inland. Females need dark beaches to nest safely. The Red Sea supports five of the seven living species: the green, hawksbill (critically endangered), loggerhead, olive ridley and leatherback turtles.</p>
+<p><b>Birds.</b> Many birds migrate at night using the Moon and stars. Lights draw them into towns, where they circle until exhausted or hit buildings. In the US alone, building collisions kill an estimated 365 to 988 million birds a year. The Western Coastal (Red Sea) Flyway runs right along the coast.</p>
+<p><b>Large mammals.</b> Many, especially big cats, avoid light, so lit areas shrink both their space and the hours they can be active. The coastal mountains and the Hijaz range connect to AlUla and its reserves, home to sand cats, bats, Arabian wolves, caracals and the endangered Arabian leopard. Light pollution is a form of habitat loss.</p>
+<p><b>Predators and prey.</b> One single effect cascades through the whole ecosystem: all living creatures are sensitive to artificial light at night.</p>
+<p><b>People.</b> We have a circadian clock, set by light and darkness. Darkness signals the body to make <b>melatonin</b>, the hormone of sleep, rest and repair. Artificial light at night has been linked to a higher risk of diabetes, obesity, some cancers and mood disorders. Light high in blue is especially stimulating; warmer, redder light is safer.</p>
+<p><b>The sky and our heritage.</b> Skyglow washes out the fainter stars. In many cultures sky knowledge is passed down by word of mouth: when the night sky disappears for generations, the stories vanish with it, and with them knowledge of how to live in a particular land.</p>
+${rule(ar, 'light pollution is the easiest kind of pollution to fix: switch it off, turn it down or aim it, and the dark comes back at once.')}`);
+
+    // 4. Measure your sky
+    const bortle = ar
+      ? [['1', 'موقع مظلم ممتاز: يُرى الضوء البروجي والتوهج المقابل وتوهج الهواء', '7.6–8.0', 'نحو 21.7–22.0'], ['2', 'موقع مظلم حقًا: درب التبانة الصيفي مفصّل', '7.1–7.5', 'نحو 21.5–21.7'], ['3', 'ريف: قليل من التوهج عند الأفق', '6.6–7.0', 'نحو 21.3–21.5'], ['4', 'بين الريف والضواحي: قباب ضوء فوق البلدات', '6.1–6.5', 'نحو 20.4–21.3'], ['5', 'ضواحٍ: درب التبانة باهت', '5.6–6.0', 'نحو 19.1–20.4'], ['6', 'ضواحٍ ساطعة: درب التبانة بالكاد فوق الرأس', '5.1–5.5', 'نحو 18.0–19.1'], ['7–9', 'مدينة: سماء رمادية، لا يُرى إلا ألمع النجوم والكواكب', '4.0–5.0', 'أقل من 18']]
+      : [['1', 'Excellent dark site: zodiacal light, gegenschein and airglow are visible', '7.6–8.0', 'about 21.7–22.0'], ['2', 'Truly dark site: the summer Milky Way is detailed', '7.1–7.5', 'about 21.5–21.7'], ['3', 'Rural: a little glow on the horizon', '6.6–7.0', 'about 21.3–21.5'], ['4', 'Rural to suburban: domes of light over towns', '6.1–6.5', 'about 20.4–21.3'], ['5', 'Suburban: the Milky Way is washed out', '5.6–6.0', 'about 19.1–20.4'], ['6', 'Bright suburban: the Milky Way is barely visible overhead', '5.1–5.5', 'about 18.0–19.1'], ['7–9', 'City: a grey sky with only the brightest stars and planets', '4.0–5.0', 'below 18']];
+    h += box(ar, stop(ar, 4, ar ? 'قِس سماءك' : 'Measure your sky'), (ar
+      ? `<p>ثلاث طرق لقياس سطوع سماء الليل، من الأسهل إلى الأدق:</p>
+<p><b>1. مقياس بورتل:</b> تقدير بالعين من 1 (أظلم سماء) إلى 9 (وسط المدينة)، بحسب ما تستطيع رؤيته. وُضع في الغالب لسماء نصف الكرة الشمالي.</p>`
+      : `<p>Three ways to measure night-sky brightness, from easiest to most precise:</p>
+<p><b>1. The Bortle scale:</b> a visual estimate from 1 (the darkest sky) to 9 (inner city), from what you can see. It was written mostly for northern-hemisphere skies.</p>`)
+      + tab(ar ? ['الدرجة', 'ما تراه', 'أخفت نجم بالعين', 'مقياس جودة السماء'] : ['Class', 'What you see', 'Faintest star', 'SQM reading'], bortle.map(r => r.map(x => x.replace(/[\d.]+–[\d.]+/, m => `<bdi dir="ltr" class="nw">${m}</bdi>`))))
+      + (ar
+      ? `<p class="sh-note">الأرقام تقريبية، وتختلف المصادر قليلًا فيها.</p>
+<p><b>2. أخفت نجم تراه بالعين المجردة:</b></p>
+<ol class="facts"><li>انتظر ظروفًا جيدة: ليلة بلا قمر، وعيناك متكيفتان مع الظلام تمامًا، بلا غيوم أو ضباب أو غبار.</li><li>اختر كوكبة أو منطقة مرجعية.</li><li>ابحث عن أخفت النجوم التي تراها مباشرة بعينك دون منظار، وقارنها بخريطة أقدار لتعرف قدر أخفت نجم تراه بثبات.</li></ol>
+<ul class="facts"><li><b>7.0 إلى 7.4:</b> سماء مظلمة استثنائية، شبه بكر (ريف بعيد أو جبال عالية).</li><li><b>6.5 إلى 6.6:</b> سماء ريفية مظلمة جيدة.</li><li><b>6.0 إلى 6.3:</b> انتقال من الريف إلى الضواحي، مع بعض التلوث.</li><li><b>أقل من 5.5:</b> تلوث كبير، لا يُرى إلا النجوم الساطعة والكواكب.</li></ul>
+<p>ويستطيع أي شخص أن يرسل قياسه إلى المشروع العلمي التشاركي <a href="https://globeatnight.org/" target="_blank" rel="noopener">«الكرة الأرضية ليلًا»</a> (Globe at Night)، وهو نشاط ممتاز لمجموعة.</p>
+<p><b>3. مقياس جودة السماء (SQM):</b> جهاز صغير بمستشعر ضوئي يعطي السطوع بالأقدار لكل ثانية قوسية مربعة. وهو مقياس أقدار: الرقم الأكبر يعني سماء أظلم.</p>
+<ol class="facts"><li>انتظر ظروفًا جيدة: بلا قمر، بعد تكيف العينين، بلا غيوم أو ضباب.</li><li>اختر مكانًا بعيدًا عن العوائق (أشجار، أضواء، مبانٍ).</li><li>وجّه المستشعر إلى سمت الرأس مباشرة واضغط الزر.</li><li>خذ 3 إلى 6 قراءات في كل موقع، وأهمل القراءة الأولى (يحتاج المستشعر لحظة ليتكيف)، ثم خذ متوسط الباقي.</li></ol>
+<p>وفي «تقويم السماء» في هذا الموقع درجة بورتل التقريبية لكل مكان.</p>`
+      : `<p class="sh-note">The numbers are approximate, and sources differ a little.</p>
+<p><b>2. Naked-eye limiting magnitude (NELM):</b> the faintest star you can see.</p>
+<ol class="facts"><li>Wait for good conditions: a moonless night, fully dark-adapted, no cloud, fog or haze.</li><li>Pick a reference constellation or area.</li><li>Find the dimmest stars you can see directly with your naked eye, without binoculars or a telescope, and check them on a magnitude chart to find the faintest one you can consistently see.</li></ol>
+<ul class="facts"><li><b>7.0 to 7.4:</b> exceptional, near-pristine dark sky (remote rural or high mountains).</li><li><b>6.5 to 6.6:</b> good, dark rural sky.</li><li><b>6.0 to 6.3:</b> suburban–rural transition, with some light pollution.</li><li><b>Below 5.5:</b> substantial light pollution: only bright stars and planets.</li></ul>
+<p>Anyone can send their result to the citizen-science project <a href="https://globeatnight.org/" target="_blank" rel="noopener">Globe at Night</a>, a great group activity.</p>
+<p><b>3. A Sky Quality Meter (SQM):</b> a small light sensor that gives the sky's brightness in magnitudes per square arcsecond. It is a magnitude scale: bigger numbers mean a darker sky.</p>
+<ol class="facts"><li>Wait for good conditions: moonless, dark-adapted, no cloud, fog or haze.</li><li>Pick a spot away from obstructions (trees, lights, buildings).</li><li>Point the sensor straight up at the zenith and press the button.</li><li>Take 3 to 6 readings per location, throw away the first one (the sensor takes a moment to adjust), and average the rest.</li></ol>
+<p>The Sky calendar on this site shows each place's approximate Bortle class.</p>`));
+
+    // 5. Lighting responsibly
+    h += box(ar, stop(ar, 5, ar ? 'إضاءة مسؤولة' : 'Lighting responsibly'), ar
+      ? `<p>خمسة مبادئ للإضاءة الخارجية المسؤولة:</p>
+<ol class="facts"><li><b>مفيدة:</b> هل نحتاج إلى الضوء هنا فعلًا؟ هل يضيء ما يفيد فقط؟ هل عدد المصابيح مناسب للمهمة؟</li>
+<li><b>موجَّهة:</b> نحتاج الضوء على الأرض، لا في عيوننا ولا في السماء. اجعل المصباح محجوبًا بالكامل ومائلًا إلى الأسفل. وقاعدة سهلة: <b>إذا رأيت المصباح نفسه فهو غير موجَّه جيدًا.</b></li>
+<li><b>لا أسطع من اللازم:</b> اللومن يقيس الضوء الكلي الخارج من المصباح في كل الاتجاهات، واللوكس يقيس الضوء الواقع فعلًا على سطح (1 لوكس = 1 لومن لكل متر مربع). القليل يكفي غالبًا: للمنزل يكفي عادة أقل من 500 لومن.</li>
+<li><b>مضبوطة:</b> مؤقّتات ومخفّتات ومستشعرات حركة، كي لا يعمل الضوء إلا حين يُحتاج إليه.</li>
+<li><b>دافئة اللون حيث أمكن:</b> حرارة اللون المترابطة تُقاس بالكلفن. الضوء البارد (3000 إلى 5000 كلفن وأكثر) أبيض مائل إلى الزرقة، كثير الأزرق الذي يتشتت في الجو بشدة. والضوء الدافئ (2200 إلى 2700 كلفن) كهرماني أو أصفر ناعم، أطواله الأطول لا تتشتت بسهولة. وهو أفضل عمومًا للبشر والحياة البرية، لكن ليس لكل الكائنات، فلكل نوع ألوان يحسّ بها.</li></ol>
+<p><b>نشاط: «ماذا نغيّر في هذا المصباح ليصبح صديقًا للسماء المظلمة؟»</b> أشِر إلى مصباح قريب، ودع المجموعة تراجعه بالمبادئ الخمسة: هل نحتاج إليه؟ هل يضيء السماء؟ هل هو أسطع من اللازم؟ هل يمكن إطفاؤه في وقت متأخر؟ هل لونه بارد؟</p>
+<p><b>نشاط: جرد الإضاءة.</b> تمشّوا في المكان ودوّنوا كل مصباح: أين هو، ولماذا هو هناك، وهل هو محجوب، وما لونه، ومتى يعمل، وهل يمكن أن يُطفأ أو يُخفَض أو يُدفَّأ لونه.</p>`
+      : `<p>Five principles for responsible outdoor lighting:</p>
+<ol class="facts"><li><b>Useful:</b> is light actually needed here? Is it lighting only what is useful? Is the number of lights right for the task?</li>
+<li><b>Targeted:</b> light is needed on the ground, not in our eyes and not up in the sky. Use fully shielded fixtures aimed down. A rule of thumb: <b>if you can see the bulb, it is not targeted properly.</b></li>
+<li><b>No brighter than necessary:</b> lumens measure the total light a bulb gives out in all directions; lux measures the light that actually lands on a surface (1 lux = 1 lumen per square metre). Less is usually enough: for a home, under about 500 lumens.</li>
+<li><b>Controlled:</b> timers, dimmers and motion sensors, so light is on only when it is needed.</li>
+<li><b>Warmer coloured where possible:</b> correlated colour temperature (CCT) is measured in kelvin. Cool light (3000 K to 5000 K and above) looks white or bluish, with lots of blue that scatters strongly in the air. Warm light (2200 K to 2700 K) looks amber or soft yellow; its longer wavelengths do not scatter as easily. It is generally better for people and wildlife, though not for every species: each is sensitive to different colours.</li></ol>
+<p><b>Activity: "What could we change about this light to make it dark-sky friendly?"</b> Point at a nearby light and let the group check it against the five principles: do we need it? Does it light the sky? Is it brighter than needed? Could it go off late at night? Is it a cold colour?</p>
+<p><b>Activity: a lighting inventory.</b> Walk around the site and list every light: where it is, what it is for, whether it is shielded, its colour, when it is on, and whether it could be switched off, dimmed or made warmer.</p>`);
+
+    // 6. The sky's own lights
+    h += box(ar, stop(ar, 6, ar ? 'أضواء السماء الطبيعية' : 'The sky\'s own lights'), (ar
+      ? `<p>تحت سماء مظلمة حقًا ترى أضواء خافتة طبيعية لا يراها أهل المدن أبدًا. أرِها لمجموعتك:</p>
+<p><b>الضوء البروجي</b> («الفجر الكاذب» أو «الغسق الكاذب»): هرم خافت من الضوء يمتد من الأفق على طول مسار البروج. فالمجموعة الشمسية الداخلية مليئة بسحابة سميكة مسطحة من الغبار بين الكواكب، وحين يسقط ضوء الشمس على هذه الحبيبات الصغيرة من الصخر والجليد يتشتت نحو الأرض. ولأن الغبار يتبع مستوى المجموعة الشمسية يقع الوهج فوق كوكبات البروج، ومن هنا اسمه. ابحث عنه بعد انتهاء شفق المساء أو قبل الفجر، في ليلة بلا قمر.</p>
+<p><b>التوهج المقابل</b> (Gegenschein): بقعة بيضوية خافتة في السماء مقابل الشمس تمامًا. سببه أيضًا ضوء الشمس المنعكس عن غبار المجموعة الشمسية (بقايا المذنبات والكويكبات المتصادمة). وفي ذلك الاتجاه يكون كل جسيم مضاءً بالكامل من جهتنا بلا ظلال، كالبدر، فيرتفع الضوء المنعكس نحونا.</p>
+<p><b>توهج الهواء:</b> إضاءة طبيعية خافتة في الغلاف الجوي سببها تفاعلات كيميائية وفيزيائية يحرّكها إشعاع الشمس. وهو أضعف بكثير من الشفق القطبي، لكنه يُرى في كل مكان لا قرب القطبين فقط، وغالبًا خطوطًا خضراء أو حمراء خافتة في الصور.</p>`
+      : `<p>Under a truly dark sky you can see faint natural lights that city people never see. Show them to your group:</p>
+<p><b>Zodiacal light</b> ("false dawn" or "false dusk"): a faint pyramid of light stretching up from the horizon along the ecliptic. The inner Solar System is filled with a thick, pancake-shaped cloud of interplanetary dust; sunlight hitting these tiny grains of rock and ice scatters towards Earth. Because the dust follows the plane of the Solar System, the glow lies over the zodiac constellations, hence its name. Look after evening twilight ends or before dawn, on a moonless night.</p>
+<p><b>Gegenschein</b> (German for "counterglow"): a faint oval patch exactly opposite the Sun. It too is sunlight reflected off Solar System dust (debris from comets and colliding asteroids). In that direction every grain is fully lit from our point of view, with no shadows, like a full moon, so the reflected light spikes towards us.</p>
+<p><b>Airglow:</b> a faint natural glow of the atmosphere, caused by chemical and physical reactions driven by sunlight. It is much weaker than an aurora but visible everywhere, not only near the poles, often as faint green or red bands in photos.</p>`));
+    return h;
+  }
+
   function html(lang) {
     const ar = lang === 'ar';
     let h = `<div class="sci gd${ar ? ' rtl' : ''}"${ar ? ' dir="rtl" lang="ar"' : ''}>`;
     h += `<div class="gpages" role="tablist" aria-label="${ar ? 'الصفحات' : 'Pages'}">${PAGES.map(([id, en, a]) => `<button type="button" role="tab" data-gp="${id}" aria-selected="${id === page}">${ar ? a : en}</button>`).join('')}</div>`;
-    h += page === 'equip' ? equipHTML(ar) : commHTML(ar);
+    h += page === 'equip' ? equipHTML(ar) : page === 'light' ? lightHTML(ar) : commHTML(ar);
     return h + `</div>`;
   }
   function draw() {
@@ -363,6 +480,6 @@ ${ask(ar, '"What\'s the hardest question anyone has asked you?" Practise the hon
     card.querySelectorAll('[data-gp]').forEach(b => b.addEventListener('click', () => { if (page === b.dataset.gp) return; page = b.dataset.gp; try { localStorage.setItem('osms-gpage', page); } catch (e) {} writeHash(); draw(); const c = document.getElementById('card'); if (c && c.getBoundingClientRect().top < 0) window.scrollTo({top: Math.max(0, c.getBoundingClientRect().top + scrollY - 80)}); }));
     scaleCalc(card, ar); magCalc(card, ar);
   }
-  return {render: draw, get page() { return page; }, set page(p) { if (p === 'comm' || p === 'equip') page = p; }};
+  return {render: draw, get page() { return page; }, set page(p) { if (PAGES.some(x => x[0] === p)) page = p; }};
 })();
 

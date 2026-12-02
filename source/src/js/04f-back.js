@@ -1,5 +1,6 @@
 /* ---------- going back after a link took you to another page ----------
-   A tap on a link inside a page (not the section tabs, the row of pages, the constellation list or the settings)
+   A tap on a link inside a page (not the section tabs, the row of pages, the constellation list, the settings or the
+   cards of the three overview pages)
    that ends on a different page adds a step to the browser's history, so the phone's swipe-back and the browser's
    Back button come back. The step remembers where you were: the page, the Cosmology part, which folds were open,
    the thing you tapped, any pictures you had opened and how far down you were. While you are on the new page a
@@ -22,13 +23,15 @@ const BACK = (() => {
       open: ds.reduce((a, d, i) => (d.open && a.push(i), a), []), at: anchorOf(el),
       pics: c ? [...c.querySelectorAll('[data-dsoimg][aria-expanded="true"]')].map(b => b.dataset.dsoimg) : []};
   }
+  // the overview pages of the three sections are a menu, like the tabs: their cards add no step
+  const overview = () => state.con === 'CUL' || state.con === 'SCI' || state.cul === 'astro';
   // a link written as #page that this site can open
   const isPage = href => { const h = decodeURIComponent(href.slice(1)); const m = h.match(/^([A-Za-z]+)-([a-z]+)$/);
     return /^(calendar|astro|guide|plan|quiz|guides(-\w+)?|COS-science\/[a-z]+\/\d+)$/.test(h) || !!(m && byKey[m[1]]); };
 
   document.addEventListener('click', e => {
     const t = e.target.closest && e.target.closest('a[href], button, [role=button], [data-con]');
-    if (!t || t.closest(PLAIN)) { pending = null; return; }
+    if (!t || t.closest(PLAIN) || overview()) { pending = null; return; }
     pending = {s: snap(t), t: Date.now()};
     const href = t.matches('a[href^="#"]') ? t.getAttribute('href') : '';
     if (href.length > 1 && href !== location.hash && isPage(href) && !e.defaultPrevented) { e.preventDefault(); go(href); }

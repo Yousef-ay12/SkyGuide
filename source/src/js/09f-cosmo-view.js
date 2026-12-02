@@ -161,6 +161,7 @@ const COS_FIG = {
     for (let i = 0; i < 26; i++) { const a = rnd() * 6.283, r = 160 + rnd() * 130, x = cx + Math.cos(a) * r * 1.15, y = cy + Math.sin(a) * r * 0.55;
       if (x < 20 || x > 620 || y < 18 || y > 282) continue;
       const ex = x + Math.cos(a) * 22, ey = y + Math.sin(a) * 11;
+      if (ex < 8 || ex > 632 || ey < 8 || ey > 292) continue;   // its arrow would run off the picture
       s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.2" class="cf-gx"/><line x1="${(x + Math.cos(a) * 5).toFixed(1)}" y1="${(y + Math.sin(a) * 3).toFixed(1)}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" class="cf-ax"/>` + head(ex, ey, Math.atan2(ey - y, ex - x), 'cf-mir'); }
     s += `<circle cx="${cx}" cy="${cy}" r="78" class="cf-halo2" style="fill:none"/>`;
     for (let i = 0; i < 60; i++) { const a = rnd() * 6.283, r = Math.pow(rnd(), 1.8) * 40; s += `<circle cx="${(cx + Math.cos(a) * r).toFixed(1)}" cy="${(cy + Math.sin(a) * r).toFixed(1)}" r="${(1.2 + rnd() * 1.4).toFixed(1)}" class="cf-nm"/>`; }

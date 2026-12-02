@@ -1,5 +1,11 @@
 /* ---------- Cosmology glossary: the main words in English and Arabic, with a one-line meaning in each ---------- */
 const COS_GLOSSARY = [
+  {en: 'Metallicity', ar: 'الفلزّية', d: 'How much of a star or gas cloud is made of elements heavier than helium, which astronomers call "metals".', da: 'مقدار ما في نجم أو سحابة غاز من عناصر أثقل من الهيليوم، يسميها الفلكيون «فلزات».'},
+  {en: 'Metallicity gradient', ar: 'تدرّج الفلزّية', d: 'How metallicity changes from a galaxy\'s centre to its edge.', da: 'كيف تتغيّر الفلزّية من مركز المجرة إلى حافتها.'},
+  {en: 'Outflow', ar: 'التدفق الخارج', d: 'Gas blown out of a galaxy by supernova winds or a black hole\'s jets.', da: 'غاز تنفخه خارج المجرة رياح المستعرات العظمى أو نفثات الثقب الأسود.'},
+  {en: 'Simulation', ar: 'المحاكاة', d: 'A model of part of the universe in a computer, following the laws of physics as time goes on.', da: 'نموذج لجزء من الكون في حاسوب، يتبع قوانين الفيزياء مع مرور الزمن.'},
+  {en: 'Spectroscopy', ar: 'التحليل الطيفي', d: 'Spreading light into its wavelengths to measure what an object is made of and how it moves.', da: 'نشر الضوء إلى أطواله الموجية لقياس مكونات الجرم وكيف يتحرك.'},
+  {en: 'Strain (h)', ar: 'الانفعال', d: 'How much a gravitational wave stretches a length, compared with the length: about 10⁻²¹ for real sources.', da: 'مقدار ما تمطّه موجة الجاذبية من طولٍ ما نسبةً إليه: نحو 10⁻²¹ للمصادر الحقيقية.'},
   {en: 'Accretion', ar: 'التراكم', d: 'A galaxy or star pulling in fresh gas and growing.', da: 'جذب المجرة أو النجم غازًا جديدًا فينمو.'},
   {en: 'Active galactic nucleus (AGN)', ar: 'النواة المجرية النشطة', d: 'A galaxy\'s centre where the giant black hole is feeding and shines brightly.', da: 'مركز مجرة يتغذى فيه الثقب الأسود العملاق فيضيء بشدة.'},
   {en: 'Baryon acoustic oscillations (BAO)', ar: 'التذبذبات الصوتية الباريونية', d: 'Frozen sound waves from the early universe that left a preferred spacing between galaxies, used as a ruler.', da: 'موجات صوت متجمّدة من الكون المبكر تركت مسافة مفضّلة بين المجرات، تُستعمل كمسطرة.'},
