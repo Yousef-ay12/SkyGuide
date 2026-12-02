@@ -11,6 +11,31 @@ const GUIDES = (() => {
   const tab = (head, rows) => `<div class="sh-scroll"><table class="agt shtab gtab"><thead><tr>${head.map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr><th>${r[0]}</th>${r.slice(1).map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   const ask = (ar, t) => `<p class="gask"><b>${ar ? 'اسأل المجموعة:' : 'Ask the group:'}</b> ${t}</p>`;
   const proof = (ar, t) => `<details class="gproof"><summary>${ar ? 'هل ينجح هذا فعلًا؟ ما تقوله الأبحاث' : 'Does it really work? What the research says'}</summary><div>${t}</div></details>`;
+  // a maker's video: a drawn poster and chapter buttons; nothing loads from YouTube until one is pressed
+  const VIDS = {
+    seestar: {id: 'CgXpgUwt5iE', en: 'How to set up the Seestar S50', ar: 'كيف تجهّز تلسكوب Seestar S50', maker: 'ZWO', mins: 6,
+      ch: [[19, 'Activation and connection', 'التفعيل والاتصال'], [71, 'App features and settings', 'مزايا التطبيق وإعداداته'], [181, 'Device levelling', 'ضبط استواء الجهاز'], [209, 'Stargazing mode', 'وضع رصد النجوم'], [316, 'Device shutdown', 'إطفاء الجهاز'], [331, 'Questions', 'أسئلة شائعة']]}
+  };
+  const mmss = t => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+  function vid(ar, key) {
+    const v = VIDS[key];
+    return `<div class="gvid" data-gvid="${key}"><h4>${ar ? v.ar : v.en}</h4>
+<div class="gvid-box"><button type="button" class="gvid-play" data-gvplay="0" aria-label="${ar ? 'شغّل الفيديو' : 'Play the video'}">
+<svg viewBox="0 0 320 180" aria-hidden="true"><g fill="#e5e9f2" opacity=".55"><circle cx="40" cy="30" r="1"/><circle cx="90" cy="18" r=".8"/><circle cx="260" cy="26" r="1.2"/><circle cx="210" cy="50" r=".8"/><circle cx="292" cy="70" r=".9"/><circle cx="150" cy="14" r=".9"/></g><g transform="translate(250 112)"><path d="M-34 52 L0 6 L34 52" fill="none" stroke="#3a4766" stroke-width="4" stroke-linecap="round"/><rect x="-30" y="-34" width="60" height="40" rx="8" fill="#e7ebf3"/><rect x="-24" y="-28" width="48" height="6" rx="3" fill="#c9d0dc"/><circle cx="0" cy="-8" r="10" fill="#141b2e"/><circle cx="0" cy="-8" r="5" fill="#2b3a63"/></g></svg><span class="gvid-btn"></span></button></div>
+<p class="gvid-meta"><b>${v.maker} (${ar ? 'رسمي' : 'official'})</b> · ${ar ? `نحو ${v.mins} دقائق` : `about ${v.mins} minutes`} · ${ar ? 'بالإنجليزية' : 'English'}</p>
+<div class="gvid-ch">${v.ch.map(([t, en, a]) => `<button type="button" data-gvplay="${t}"><bdi dir="ltr">${mmss(t)}</bdi> ${ar ? a : en}</button>`).join('')}</div>
+<p class="sh-note">${ar ? 'يعمل الفيديو هنا ويحتاج إلى اتصال بالإنترنت. لا يُحمَّل شيء من يوتيوب قبل أن تضغط التشغيل.' : 'Plays here and needs an internet connection. Nothing loads from YouTube until you press play.'} <a href="https://www.youtube.com/watch?v=${v.id}" target="_blank" rel="noopener">${ar ? 'شاهده على يوتيوب' : 'Watch on YouTube'}</a></p></div>`;
+  }
+  function bindVids(card, ar) {
+    card.querySelectorAll('[data-gvid]').forEach(w => w.addEventListener('click', e => {
+      const b = e.target.closest('[data-gvplay]'); if (!b) return;
+      const v = VIDS[w.dataset.gvid], box = w.querySelector('.gvid-box');
+      if (!navigator.onLine) { box.dataset.off = ar ? 'الفيديو يحتاج إلى اتصال بالإنترنت.' : 'The video needs an internet connection.'; return; }
+      delete box.dataset.off;
+      box.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${v.id}?autoplay=1&rel=0&playsinline=1&start=${+b.dataset.gvplay}" title="${(ar ? v.ar : v.en).replace(/"/g, '&quot;')}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe>`;
+      w.querySelectorAll('.gvid-ch [data-gvplay]').forEach(x => x.setAttribute('aria-pressed', x === b));
+    }));
+  }
   const rule = (ar, t) => `<p class="grule"><b>${ar ? 'القاعدة:' : 'Rule:'}</b> ${t}</p>`;
 
   /* ---------------- Communication 101 ---------------- */
@@ -249,7 +274,7 @@ ${ask(ar, '"What\'s the hardest question anyone has asked you?" Practise the hon
       + tab(ar ? ['الطراز', 'الفتحة', 'ما يميّزه'] : ['Model', 'Aperture', 'What stands out'], sm.map(r => [`<bdi dir="ltr">${r[0]}</bdi>`, r[1], r[2]]))
       + (ar
       ? `<p class="sh-note">الطرازات الأقدم (Seestar S30 وS50، وVespera II، وeVscope الأول) ما زالت شائعة ومستعملة كثيرًا. وأُعلن عن طرازات أكبر قادمة، مثل Dwarflab Draco بفتحة 90 مم وVaonis Atlas في 2027.</p>`
-      : `<p class="sh-note">Older models (Seestar S30 and S50, Vespera II, the first eVscope) are still common and widely used. Bigger ones have been announced, such as the 90 mm Dwarflab Draco and the Vaonis Atlas due in 2027.</p>`));
+      : `<p class="sh-note">Older models (Seestar S30 and S50, Vespera II, the first eVscope) are still common and widely used. Bigger ones have been announced, such as the 90 mm Dwarflab Draco and the Vaonis Atlas due in 2027.</p>`) + vid(ar, 'seestar'));
 
     // type comparison table
     h += box(ar, ar ? 'أي تلسكوب لأي شيء؟' : 'Which telescope for what?', tab(ar ? ['النوع', 'الأفضل لـ', 'انتبه إلى'] : ['Type', 'Best for', 'Keep in mind'], ar
@@ -478,7 +503,7 @@ ${rule(ar, 'light pollution is the easiest kind of pollution to fix: switch it o
     h += html(ar ? 'ar' : 'en');
     card.innerHTML = h;
     card.querySelectorAll('[data-gp]').forEach(b => b.addEventListener('click', () => { if (page === b.dataset.gp) return; page = b.dataset.gp; try { localStorage.setItem('osms-gpage', page); } catch (e) {} writeHash(); draw(); const c = document.getElementById('card'); if (c && c.getBoundingClientRect().top < 0) window.scrollTo({top: Math.max(0, c.getBoundingClientRect().top + scrollY - 80)}); }));
-    scaleCalc(card, ar); magCalc(card, ar);
+    scaleCalc(card, ar); magCalc(card, ar); bindVids(card, ar);
   }
   return {render: draw, get page() { return page; }, set page(p) { if (PAGES.some(x => x[0] === p)) page = p; }};
 })();
