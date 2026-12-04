@@ -20,7 +20,8 @@ function poeLink(con, ar) {
   return `<button type="button" class="pv-go" data-pcon="${con}">${ar ? 'افتح ' + esc(c.ar) : 'Open ' + esc(c.latin)} ›</button>`;
 }
 function poeCalItem(x, ar, now, id) {
-  const head = `<div class="pv-head"><b>${esc(ar ? x.nameAr : x.name)}</b>${x.date ? `<span class="pv-date">${ar ? 'يطلع بالغداة' : 'Rises at dawn'} · ${esc(ar ? x.dateAr : x.date)}</span>` : ''}${now ? `<span class="pv-now">${ar ? 'يطلع نحو هذا الوقت' : 'Rising about now'}</span>` : ''}</div>`
+  const mn = x.m ? `<span class="pv-m">${ar ? (x.m.length > 1 ? `المنزلان ${x.m.join(' و')} من 28` : `المنزل ${x.m[0]} من 28`) : (x.m.length > 1 ? `Mansions ${x.m.join(' and ')} of 28` : `Mansion ${x.m[0]} of 28`)}</span>` : '';
+  const head = `<div class="pv-head">${mn}<b>${esc(ar ? x.nameAr : x.name)}</b>${x.date ? `<span class="pv-date">${ar ? 'يطلع بالغداة' : 'Rises at dawn'} · ${esc(ar ? x.dateAr : x.date)}</span>` : ''}${now ? `<span class="pv-now">${ar ? 'يطلع نحو هذا الوقت' : 'Rising about now'}</span>` : ''}</div>`
     + `<p class="pv-stars">${esc(ar ? x.starsAr : x.stars)}</p>`;
   const sum = x.sum ? `<p class="pv-sum"><span class="pv-lbl">${ar ? 'المعنى' : 'What it means'}</span>${esc(ar ? x.sumAr : x.sum)}</p>` : '';
   const body = ar ? sum + (x.noteAr ? `<p class="pv-note"><span class="pv-lbl">قال ابن قتيبة:</span> ${esc(x.noteAr)}</p>` : '')
@@ -31,8 +32,15 @@ function poePoemItem(x, ar, id) {
   const star = ar ? x.starAr : x.star, note = ar ? x.noteAr : x.note;
   return `<div class="pverse" id="${id}">${star ? `<div class="pv-head"><b>${esc(star)}</b></div>` : ''}${poeBayt(x.ar)}<p class="pv-sum"><span class="pv-lbl">${ar ? 'المعنى' : 'What it means'}</span>${esc(ar ? x.enAr : x.en)}</p>${note ? `<p class="pv-note">${esc(note)}</p>` : ''}<div class="pv-foot"><span class="pv-by">${esc(ar ? x.byAr : x.by)}</span></div></div>`;
 }
+function poeManHTML(g, ar, nowIds) {
+  let h = (ar ? g.howAr : g.how).map(t => `<p class="poe-how">${esc(t)}</p>`).join('');
+  h += `<div class="sh-scroll"><table class="poe-mt"><thead><tr><th>#</th><th>${ar ? 'المنزل' : 'Mansion'}</th><th>${ar ? 'نجومه' : 'Its stars'}</th><th>${ar ? 'يطلع بالغداة' : 'Rises at dawn'}</th></tr></thead><tbody>`;
+  g.items.forEach((x, i) => { const now = nowIds.has(x.card), c = byKey[x.con];
+    h += `<tr id="poe-${g.id}-${i}"${now ? ' class="is-now"' : ''}><td>${x.n}</td><td><a href="#${x.card}">${esc(ar ? x.nameAr : x.name)}</a>${now ? `<span class="pv-now">${ar ? 'الآن' : 'now'}</span>` : ''}${x.n === 1 || x.n === 15 ? `<span class="poe-half">${x.n === 1 ? (ar ? 'المنازل الشامية' : 'Northern (Shamiya)') : (ar ? 'المنازل اليمانية' : 'Southern (Yamaniya)')}</span>` : ''}</td><td>${esc(ar ? x.starsAr : x.stars)}${c ? `<span class="poe-con">${esc(ar ? c.ar : c.latin)}</span>` : ''}</td><td class="nw">${esc(ar ? x.dateAr : x.date)}</td></tr>`; });
+  return h + `</tbody></table></div><p class="muted poe-tip">${ar ? 'اضغط اسم المنزل لتنتقل إلى بطاقته وسجعه.' : 'Tap a mansion to go to its card and saying.'}</p>`;
+}
 function poeHTML(e, ar) {
-  const gs = e.poemGroups, cal = gs.filter(g => g.kind === 'cal'), poems = gs.filter(g => g.kind === 'poem');
+  const gs = e.poemGroups, cal = gs.filter(g => g.kind === 'cal'), poems = gs.filter(g => g.kind === 'poem'), calTabs = gs.filter(g => g.kind === 'cal' || g.kind === 'man');
   const nowSet = new Set(poeNow(cal.flatMap(g => g.items))), aid = new Map();
   gs.forEach(g => g.items.forEach((x, i) => aid.set(x, `poe-${g.id}-${i}`)));
   let h = `<div class="poe${ar ? ' rtl' : ''}"${ar ? ' dir="rtl" lang="ar"' : ''}>`;
@@ -43,13 +51,14 @@ function poeHTML(e, ar) {
   // one group at a time: the tabs choose it; it opens on the season whose stars are rising now
   if (!gs.some(g => g.id === POE_TAB)) { const n = [...nowSet][0]; POE_TAB = n ? cal.find(g => g.items.includes(n)).id : cal[0].id; }
   const tab = g => `<button type="button" class="poe-chip" role="tab" data-ptab="${g.id}" aria-selected="${g.id === POE_TAB}">${esc(ar ? g.titleAr : g.title)}</button>`;
-  h += `<div class="poe-jump" id="poe-tabs" role="tablist" aria-label="${ar ? 'أقسام الصفحة' : 'Sections'}"><span class="pv-lbl">${ar ? 'تقويم النجوم (الأنواء)' : "The star calendar (al-Anwa')"}</span><div class="poe-row">${cal.map(tab).join('')}</div><span class="pv-lbl">${ar ? 'أشعار السماء' : 'Poems of the sky'}</span><div class="poe-row">${poems.map(tab).join('')}</div></div>`;
+  h += `<div class="poe-jump" id="poe-tabs" role="tablist" aria-label="${ar ? 'أقسام الصفحة' : 'Sections'}"><span class="pv-lbl">${ar ? 'تقويم النجوم (الأنواء)' : "The star calendar (al-Anwa')"}</span><div class="poe-row">${calTabs.map(tab).join('')}</div><span class="pv-lbl">${ar ? 'أشعار السماء' : 'Poems of the sky'}</span><div class="poe-row">${poems.map(tab).join('')}</div></div>`;
   const pager = i => { const p = gs[i - 1], n = gs[i + 1], b = (g, k) => g ? `<button type="button" class="pbtn poe-pg" data-ptab="${g.id}">${k ? '' : (ar ? '› ' : '‹ ')}${esc(ar ? g.titleAr : g.title)}${k ? (ar ? ' ‹' : ' ›') : ''}</button>` : '<span></span>';
     return `<div class="poe-pager">${b(p, 0)}${b(n, 1)}</div>`; };
   gs.forEach((g, i) => {
-    const isCal = g.kind === 'cal';
-    h += `<section class="qgroup poe-tab" id="poe-g-${g.id}" role="tabpanel"${g.id === POE_TAB ? '' : ' hidden'}><h3>${esc(ar ? g.titleAr : g.title)}</h3><p>${esc(ar ? g.introAr : g.intro)}${!isCal && g.con ? ' ' + poeLink(g.con, ar) : ''}</p>${g.mean ? `<p class="pv-sum poe-smean"><span class="pv-lbl">${ar ? 'ماذا كان يعني' : 'What it meant'}</span>${esc(ar ? g.meanAr : g.mean)}</p>` : ''}`;
-    g.items.forEach(x => { h += isCal ? poeCalItem(x, ar, nowSet.has(x), aid.get(x)) : poePoemItem(x, ar, aid.get(x)); });
+    const isCal = g.kind === 'cal', isMan = g.kind === 'man';
+    h += `<section class="qgroup poe-tab" id="poe-g-${g.id}" role="tabpanel"${g.id === POE_TAB ? '' : ' hidden'}><h3>${esc(ar ? g.titleAr : g.title)}</h3><p>${esc(ar ? g.introAr : g.intro)}${!isCal && !isMan && g.con ? ' ' + poeLink(g.con, ar) : ''}</p>${g.mean ? `<p class="pv-sum poe-smean"><span class="pv-lbl">${ar ? 'ماذا كان يعني' : 'What it meant'}</span>${esc(ar ? g.meanAr : g.mean)}</p>` : ''}`;
+    if (isMan) h += poeManHTML(g, ar, new Set([...nowSet].map(x => aid.get(x))));
+    else g.items.forEach(x => { h += isCal ? poeCalItem(x, ar, nowSet.has(x), aid.get(x)) : poePoemItem(x, ar, aid.get(x)); });
     h += pager(i) + `</section>`;
   });
   h += `<div class="src poe-src" dir="ltr" lang="en">${srcLinks("Ibn Qutayba, al-Anwa' fi Mawasim al-'Arab (the calendar); Ibn Manzur, Nithar al-Azhar fi al-Layl wa al-Nahar (most of the poems); Ibn Zafir, Ghara'ib al-Tanbihat (the Moon and planets meeting); al-Tadhkira al-Fakhriyya (the crescent and Venus); Oman Daily star series (al-'Ayyuq, al-Simak, Qalb al-'Aqrab); al-Abi, Nathr al-Durr, and Ibn Hamdun, al-Tadhkira al-Hamduniyya (al-Dabaran and al-Thurayya, Jadhima's companions); al-Maydani, Majma' al-Amthal, and Abu Hilal al-'Askari, Jamharat al-Amthal (proverbs); sayings still repeated today (Suhail)")}</div>`;
