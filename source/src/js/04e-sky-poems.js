@@ -27,14 +27,14 @@ function poeCalItem(x, ar, now, id) {
                   : `<p class="pv-mean">${esc(x.en)}</p>${sum}${x.note ? `<p class="pv-note">${esc(x.note)}</p>` : ''}`;
   return `<div class="pverse pv-cal${now ? ' is-now' : ''}" id="${id}">${head}${poeBayt(x.ar)}${body}<div class="pv-foot"><span class="pv-by">${esc(ar ? x.byAr : x.by)}</span>${poeLink(x.con, ar)}</div></div>`;
 }
-function poePoemItem(x, ar) {
+function poePoemItem(x, ar, id) {
   const star = ar ? x.starAr : x.star, note = ar ? x.noteAr : x.note;
-  return `<div class="pverse">${star ? `<div class="pv-head"><b>${esc(star)}</b></div>` : ''}${poeBayt(x.ar)}<p class="pv-sum"><span class="pv-lbl">${ar ? 'المعنى' : 'What it means'}</span>${esc(ar ? x.enAr : x.en)}</p>${note ? `<p class="pv-note">${esc(note)}</p>` : ''}<div class="pv-foot"><span class="pv-by">${esc(ar ? x.byAr : x.by)}</span></div></div>`;
+  return `<div class="pverse" id="${id}">${star ? `<div class="pv-head"><b>${esc(star)}</b></div>` : ''}${poeBayt(x.ar)}<p class="pv-sum"><span class="pv-lbl">${ar ? 'المعنى' : 'What it means'}</span>${esc(ar ? x.enAr : x.en)}</p>${note ? `<p class="pv-note">${esc(note)}</p>` : ''}<div class="pv-foot"><span class="pv-by">${esc(ar ? x.byAr : x.by)}</span></div></div>`;
 }
 function poeHTML(e, ar) {
   const gs = e.poemGroups, cal = gs.filter(g => g.kind === 'cal'), poems = gs.filter(g => g.kind === 'poem');
   const nowSet = new Set(poeNow(cal.flatMap(g => g.items))), aid = new Map();
-  cal.forEach(g => g.items.forEach((x, i) => aid.set(x, `poe-${g.id}-${i}`)));
+  gs.forEach(g => g.items.forEach((x, i) => aid.set(x, `poe-${g.id}-${i}`)));
   let h = `<div class="poe${ar ? ' rtl' : ''}"${ar ? ' dir="rtl" lang="ar"' : ''}>`;
   h += ar ? `<p class="poe-lead">كانت العرب تعرف أوقات السنة بالنجوم: كل ثلاثة عشر يومًا يطلع منزل من منازل القمر الثمانية والعشرين مع الفجر، فيأتي معه حرّ أو برد أو مطر أو جَنى. وقالوا في كل نجم سجعًا يحفظونه. جمعها ابن قتيبة (ت ٢٧٦هـ) في كتاب «الأنواء في مواسم العرب»، ومعها أبيات للشعراء في القمر والكواكب والنجوم.</p>`
           : `<p class="poe-lead">The Arabs told the time of year by the stars. Every thirteen days one of the 28 stations of the Moon rises at dawn, bringing heat, cold, rain or harvest, and for each one there was a short rhymed saying that everyone knew. Ibn Qutayba collected them in the 9th century in <i>al-Anwa' fi Mawasim al-'Arab</i>. After the calendar come poems about the Moon, the planets and the stars.</p>`;
@@ -49,14 +49,27 @@ function poeHTML(e, ar) {
   gs.forEach((g, i) => {
     const isCal = g.kind === 'cal';
     h += `<section class="qgroup poe-tab" id="poe-g-${g.id}" role="tabpanel"${g.id === POE_TAB ? '' : ' hidden'}><h3>${esc(ar ? g.titleAr : g.title)}</h3><p>${esc(ar ? g.introAr : g.intro)}${!isCal && g.con ? ' ' + poeLink(g.con, ar) : ''}</p>${g.mean ? `<p class="pv-sum poe-smean"><span class="pv-lbl">${ar ? 'ماذا كان يعني' : 'What it meant'}</span>${esc(ar ? g.meanAr : g.mean)}</p>` : ''}`;
-    g.items.forEach(x => { h += isCal ? poeCalItem(x, ar, nowSet.has(x), aid.get(x)) : poePoemItem(x, ar); });
+    g.items.forEach(x => { h += isCal ? poeCalItem(x, ar, nowSet.has(x), aid.get(x)) : poePoemItem(x, ar, aid.get(x)); });
     h += pager(i) + `</section>`;
   });
-  h += `<div class="src poe-src" dir="ltr" lang="en">${srcLinks("Ibn Qutayba, al-Anwa' fi Mawasim al-'Arab (the calendar); Ibn Manzur, Nithar al-Azhar fi al-Layl wa al-Nahar (most of the poems); Ibn Zafir, Ghara'ib al-Tanbihat (the Moon and planets meeting); al-Tadhkira al-Fakhriyya (the crescent and Venus); Oman Daily star series (al-'Ayyuq, al-Simak, Qalb al-'Aqrab)")}</div>`;
+  h += `<div class="src poe-src" dir="ltr" lang="en">${srcLinks("Ibn Qutayba, al-Anwa' fi Mawasim al-'Arab (the calendar); Ibn Manzur, Nithar al-Azhar fi al-Layl wa al-Nahar (most of the poems); Ibn Zafir, Ghara'ib al-Tanbihat (the Moon and planets meeting); al-Tadhkira al-Fakhriyya (the crescent and Venus); Oman Daily star series (al-'Ayyuq, al-Simak, Qalb al-'Aqrab); al-Abi, Nathr al-Durr, and Ibn Hamdun, al-Tadhkira al-Hamduniyya (al-Dabaran and al-Thurayya, Jadhima's companions); al-Maydani, Majma' al-Amthal, and Abu Hilal al-'Askari, Jamharat al-Amthal (proverbs); sayings still repeated today (Suhail)")}</div>`;
   return h + `</div>`;
+}
+// on a constellation's Arab-sky page: buttons to the groups of sayings and poems about its stars
+function poeConLinks(key, ar) {
+  const P = (DATA.lore.POE || {}).arab; if (!P) return '';
+  const out = [];
+  P.poemGroups.forEach(g => { const i = g.con === key ? -1 : g.items.findIndex(x => x.con === key); if (g.con === key || i >= 0) out.push([g, i]); });
+  if (!out.length) return '';
+  out.sort((a, b) => (a[1] >= 0) - (b[1] >= 0));
+  return `<div class="none-box poe-cl"><span class="sect-lbl">${ar ? 'أقوال العرب وأشعارهم في هذه النجوم' : 'Arab sayings and poems about these stars'}</span><div class="links">${out.map(([g, i]) =>
+    `<button type="button" data-poeg="${g.id}"${i >= 0 ? ` data-poei="poe-${g.id}-${i}"` : ''} style="--cc:var(--c-arab)"><span class="dot"></span>${esc(ar ? g.titleAr : g.title)}</button>`).join('')}</div></div>`;
 }
 // the links inside the page: open a constellation in the Arab sky, and jump within the page without changing the address
 document.addEventListener('click', ev => {
+  const pg = ev.target.closest('[data-poeg]');
+  if (pg) { POE_TAB = pg.dataset.poeg; state.con = 'POE'; state.cul = 'arab'; try { buildList(document.getElementById('q').value); } catch (e) {} render();
+    const t = document.getElementById(pg.dataset.poei || 'poe-tabs'); if (t) t.scrollIntoView({block: 'start'}); else window.scrollTo({top: 0}); return; }
   const b = ev.target.closest('[data-pcon]');
   if (b) { state.con = b.dataset.pcon; try { buildList(document.getElementById('q').value); } catch (e) {} render(); window.scrollTo({top: 0}); return; }
   const tb = ev.target.closest('.poe [data-ptab]');

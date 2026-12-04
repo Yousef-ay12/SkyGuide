@@ -87,6 +87,7 @@ function render() {
     if (e.poem && e.poem.full) {
       h += poemFold(e.poem, lang === 'ar') + poemMeaning(state.con, lang === 'ar');
     } else if (e.poem) h += poemHTML(e.poem);
+    if (state.cul === 'arab') h += poeConLinks(state.con, lang === 'ar');
     const others = CULTURES.filter(cu => cu.id !== state.cul && (DATA.lore[state.con] || {})[cu.id]);
     h += `<div class="none-box" style="margin-top:22px"><span class="sect-lbl">${state.lang === 'ar' ? 'النجوم نفسها في ثقافات أخرى' : 'The same stars, other cultures'}</span><div class="links">${others.map(cu => `<button type="button" data-cul="${cu.id}" style="--cc:var(--c-${cu.id})"><span class="dot"></span>${culLbl(cu)}</button>`).join('')}${DATA.sci[state.con] ? `<button type="button" data-cul="science" style="--cc:var(--c-science)"><span class="dot"></span>${state.lang === 'ar' ? 'علم هذه النجوم' : 'The science of these stars'}</button>` : ''}</div></div>`;
   } else if (ARAB_SRC.has(state.con)) {
