@@ -146,6 +146,13 @@ h2 { font-family: var(--f-display); font-weight: 400; font-size: clamp(28px, 4vw
 .chart .sub { fill: var(--sky-label); opacity: .7; font: italic 15px var(--f-body); }
 .chart .mw { fill: #a9bce8; fill-opacity: .09; }
 .chart .cl { fill: #d6def3; fill-opacity: .28; }
+.carts image { display: none; mix-blend-mode: screen; opacity: .5; }
+.carts[data-show="s"] .cart-s, .carts[data-show="w"] .cart-w { display: inline; }
+:root[data-skin="red"] .carts { display: none; }
+.cart-bs { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 2px; }
+.cart-b { background: none; border: 1px solid var(--line); color: var(--muted); border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 13.5px; min-height: 36px; cursor: pointer; }
+.cart-b[aria-pressed="true"] { color: var(--ink); border-color: var(--accent); background: var(--accent-soft); }
+.rtl .cart-b, [dir="rtl"] .cart-b { font-family: var(--f-ar); }
 .chart figcaption { font-family: var(--f-mono); font-size: 11.5px; color: var(--muted); margin-top: 6px; }
 
 .chart.flip svg { transform: rotate(180deg); }
@@ -758,12 +765,6 @@ input[type=radio], input[type=checkbox] { accent-color: var(--accent); }
 .poem-mean p { margin: 6px 0 0; line-height: 1.7; }
 /* Poems and the star calendar */
 .poe-lead { max-width: 68ch; margin: 0 0 6px; }
-.poe-nowline { margin: 0 0 12px; padding: 8px 12px; border-radius: 8px; background: color-mix(in srgb, var(--c-arab) 14%, transparent); font-size: 15.5px; }
-.poe-nowline a { color: inherit; font-weight: 600; }
-.poe-jump { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin: 0 0 18px; }
-.poe-jump .pv-lbl { width: 100%; margin-top: 4px; }
-.poe-chip { padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: 14px; color: inherit; text-decoration: none; background: var(--panel); }
-.poe-chip:hover { border-color: var(--c-arab); }
 .pv-lbl { font-size: 12.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .rtl .pv-lbl { letter-spacing: 0; text-transform: none; font-size: 14px; }
 .pverse { margin: 0 0 14px; padding: 12px 16px; border-radius: 6px; background: var(--accent-soft); scroll-margin-top: 90px; }
@@ -775,7 +776,7 @@ input[type=radio], input[type=checkbox] { accent-color: var(--accent); }
 .pverse .bayt { display: flex; flex-wrap: wrap; gap: 0 2em; justify-content: space-around; }
 .pverse .bayt span { flex: 1 1 11em; text-align: center; }
 .pv-mean { margin: 6px 0 0; max-width: 70ch; }
-.rtl .pv-mean, .rtl .pv-head b, .rtl .pv-stars, .rtl .poe-lead, .rtl .poe-nowline, .rtl .poe-chip, .rtl .pv-by { font-family: var(--f-ar); }
+.rtl .pv-mean, .rtl .pv-head b, .rtl .pv-stars, .rtl .poe-lead, .rtl .pv-by { font-family: var(--f-ar); }
 .rtl .pv-mean { font-size: 1.06em; line-height: 1.9; }
 .pv-note { margin: 6px 0 0; font-size: 15px; color: var(--muted); max-width: 70ch; }
 .pv-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-top: 6px; }
@@ -807,13 +808,8 @@ input[type=radio], input[type=checkbox] { accent-color: var(--accent); }
 .pv-sum .pv-lbl { display: block; margin-bottom: 2px; color: var(--c-arab); }
 .rtl .pv-sum { font-family: var(--f-ar); font-size: 1.06em; line-height: 1.9; }
 .rtl .pv-note { font-family: var(--f-ar); line-height: 1.9; }
-button.poe-chip { font: inherit; font-size: 14px; cursor: pointer; }
-.poe-chip[aria-selected="true"] { background: var(--c-arab); border-color: var(--c-arab); color: var(--bg, #fff); font-weight: 600; }
-#poe-tabs { scroll-margin-top: 80px; }
 .poe-pager { display: flex; justify-content: space-between; gap: 10px; margin-top: 18px; }
 .poe-pg { max-width: 48%; }
-.poe-row { display: flex; flex-wrap: wrap; gap: 6px 8px; width: 100%; }
-@media (max-width: 560px) { .poe-row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; } .poe-row::-webkit-scrollbar { display: none; } .poe-chip { white-space: nowrap; flex: none; } }
 .qgroup > .poe-smean { margin: -4px 0 16px; color: inherit; }
 .setbtn.kidhd[hidden] { display: none; }
 /* phones: make room in the top bar when the For kids button is showing */
@@ -995,3 +991,92 @@ body.psky-open { overflow: hidden; }
 .sch-dlo[aria-busy] { opacity: .7; }
 .sch-dlo span span { display: block; font-size: 14px; line-height: 1.3; color: var(--muted); }
 .sch-tag { width: 44px; height: 44px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); display: flex; align-items: center; justify-content: center; font-family: var(--f-mono); font-size: 12px; font-weight: 500; }
+/* Figures across the sky */
+.fg-t { margin: 6px 0 2px; }
+.fg-sub { margin: 0 0 12px; color: var(--muted); max-width: 68ch; }
+.fg-chart { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #070b18; }
+.fg-chart svg { display: block; width: 100%; height: auto; direction: ltr; }
+.fg-sky { fill: #070b18; }
+.fg-art image { mix-blend-mode: screen; display: none; }
+.fg-art[data-show="s"] .fa-s, .fg-art[data-show="w"] .fa-w { display: inline; }
+.fg-lines polyline { fill: none; stroke: #5b6b95; stroke-width: 1; opacity: .55; }
+.fg-stars circle { fill: #fff; }
+.fg-fig path { fill: none; stroke: #f2c46d; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; opacity: .92; }
+.fg-fig path.dash { stroke-dasharray: 8 7; }
+.fg-fig circle { fill: #f2c46d; opacity: .85; }
+.fg-lab text { font: 600 23px var(--f-ar), system-ui, sans-serif; fill: #f6e3b4; paint-order: stroke; stroke: #070b18; stroke-width: 6px; }
+.fg-ground { fill: #0d1a12; opacity: .93; }
+.fg-hz { fill: none; stroke: #6f8a6a; stroke-width: 1.5; }
+.fg-card { font: 600 20px system-ui, sans-serif; fill: #b8c7a8; }
+.fg-chart.nolines .fg-lines, .fg-chart.nonames .fg-lab { display: none; }
+.fg-when { font-size: 14px; margin: 6px 0 0; }
+.fg-tgs { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 6px; }
+.fg-tg { background: var(--card, transparent); border: 1px solid var(--line); color: var(--txt, inherit); border-radius: 999px; padding: 7px 13px; font: inherit; font-size: 14.5px; min-height: 40px; cursor: pointer; }
+.fg-tg[aria-pressed="false"] { opacity: .55; text-decoration: line-through; }
+.fg-ab[aria-pressed="false"] { text-decoration: none; }
+.fg-ab[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); opacity: 1; }
+.fg-map { margin-inline-start: auto; color: var(--accent); }
+.fg-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; margin: 12px 0 4px; }
+.fg-strip button { background: #000; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; padding: 0; cursor: pointer; color: var(--muted); font: inherit; font-size: 13px; }
+.fg-strip img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+.fg-strip span { display: block; padding: 4px 2px; }
+.fg-note { font-size: 13px; }
+.fg-sec { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 12px; }
+.fg-sec > p { max-width: 68ch; }
+.fg-sl { font-size: 13px; color: var(--muted); margin: 14px 0 6px; }
+.fg-anwa { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+.fg-anwa button { text-align: start; background: none; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; color: inherit; font: inherit; cursor: pointer; min-height: 44px; }
+.fg-anwa b { display: block; color: var(--c-arab); }
+.fg-anwa span { font-size: 14px; color: var(--muted); font-family: var(--f-ar); }
+.fg-months { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3px; margin: 8px 0; max-width: 520px; }
+.fg-months div { text-align: center; font-size: 12px; color: var(--muted); }
+.fg-months i { display: block; height: 20px; border-radius: 5px; background: color-mix(in srgb, var(--line) 70%, transparent); margin-bottom: 3px; }
+.fg-months .ok i { background: color-mix(in srgb, var(--c-arab) 45%, transparent); }
+.fg-months .best i { background: var(--c-arab); }
+.rtl .fg-t, .rtl .fg-sub, .rtl .fg-sec, .rtl .fg-when, .rtl .fg-tg, .rtl .fg-strip, .rtl .fg-note { font-family: var(--f-ar); }
+/* contents pages: Figures (tonight first) and Poems */
+.fg-all { background: none; border: 1px solid var(--line); color: var(--accent); border-radius: 999px; padding: 7px 14px; min-height: 40px; font: inherit; cursor: pointer; margin: 0 0 10px; }
+.fg-badge { display: inline-block; font-size: 13px; color: #1a1206; background: var(--c-arab); border-radius: 999px; padding: 1px 12px; margin: 6px 0 10px; }
+.fg-sh { font-size: 17px; color: var(--c-arab); margin: 24px 0 8px; }
+.fg-hero { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(130px, 40%), 1fr)); gap: 12px; }
+.fg-big { position: relative; padding: 0; border: 1px solid var(--c-arab); border-radius: 16px; overflow: hidden; background: #070b18; cursor: pointer; color: #fff; font: inherit; text-align: start; }
+.fg-big svg { display: block; width: 100%; aspect-ratio: 1; height: auto; direction: ltr; }
+.fg-big > span { position: absolute; inset: auto 0 0 0; padding: 30px 10px 8px; background: linear-gradient(transparent, #070b18e6); font-weight: 700; }
+.fg-list { display: flex; flex-direction: column; }
+.fg-row { display: flex; gap: 12px; align-items: center; width: 100%; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 10px 2px; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.fg-th, .poe-mpic { flex: none; overflow: hidden; background: #070b18; }
+.fg-th { width: 72px; height: 72px; border-radius: 12px; }
+.fg-th svg, .poe-mpic svg, .poe-pic svg { display: block; width: 100%; height: 100%; direction: ltr; }
+.fg-rt { display: flex; flex-direction: column; }
+.fg-rt b { font-size: 16.5px; }
+.fg-back { font-size: 13.5px; color: var(--c-arab); }
+.fg-cons { font-size: 13px; color: var(--muted); }
+.fg-chev { margin-inline-start: auto; color: var(--muted); font-size: 20px; }
+.poe-tonight { border: 1px solid var(--c-arab); border-radius: 16px; padding: 12px 14px; background: color-mix(in srgb, var(--c-arab) 7%, transparent); margin: 6px 0 4px; }
+.poe-tonight h3 { margin: 4px 0 2px; font-size: 18px; }
+.poe-say { font-size: 17px; margin: 2px 0 8px; font-family: var(--f-ar); }
+.poe-up { font-size: 14px; color: var(--muted); margin: 12px 0 6px; }
+.poe-mini { display: flex; flex-wrap: wrap; gap: 6px; }
+.poe-mini button { display: flex; align-items: center; gap: 6px; background: none; border: 1px solid var(--line); border-radius: 999px; padding: 3px 12px 3px 3px; color: inherit; font: inherit; font-size: 14.5px; cursor: pointer; min-height: 40px; text-align: start; }
+.rtl .poe-mini button { padding: 3px 3px 3px 12px; }
+.poe-mpic { width: 32px; height: 32px; border-radius: 50%; }
+.poe-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(130px, 40%), 1fr)); gap: 10px; }
+.poe-wide { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.poe-tile { display: flex; flex-direction: column; text-align: start; background: none; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; padding: 0; color: inherit; font: inherit; cursor: pointer; }
+.poe-tile:hover, .poe-tile:focus-visible, .fg-row:hover, .fg-big:hover { border-color: var(--c-arab); }
+.poe-pic { display: block; height: 92px; background: #070b18; overflow: hidden; }
+.poe-pic svg[viewBox="0 0 100 100"] { width: auto; margin: auto; }
+.poe-wide .poe-tile { flex-direction: row; }
+.poe-wide .poe-pic { width: 96px; height: auto; min-height: 92px; flex: none; }
+.poe-tx { display: flex; flex-direction: column; padding: 7px 10px 10px; }
+.poe-tx b { font-size: 15.5px; line-height: 1.35; }
+.poe-n { font-size: 12.5px; color: var(--c-arab); }
+.poe-f { font-size: 13.5px; color: var(--muted); font-family: var(--f-ar); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; }
+.rtl .fg-all, .rtl .fg-sh, .rtl .fg-row, .rtl .fg-big, .rtl .poe-tonight, .rtl .poe-tile, .rtl .fg-badge { font-family: var(--f-ar); }
+/* the meaning of a verse piece by piece */
+.pv-parts { margin: 8px 0 0; }
+.pv-parts > summary { cursor: pointer; color: var(--accent); font-size: 14.5px; min-height: 36px; display: flex; align-items: center; }
+.pv-parts ul { margin: 2px 0 4px; padding-inline-start: 18px; max-width: 72ch; }
+.pv-parts li { margin: 5px 0; line-height: 1.65; }
+.pv-parts li b { font-family: var(--f-ar); font-weight: 600; color: var(--c-arab); font-size: 1.06em; }
+.rtl .pv-parts, .rtl .pv-parts li { font-family: var(--f-ar); line-height: 1.9; }

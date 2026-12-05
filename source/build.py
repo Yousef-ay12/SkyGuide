@@ -62,7 +62,7 @@ def main():
     css = ''.join(read(os.path.relpath(p, ROOT)) for p in sorted(glob.glob(os.path.join(ROOT, 'src', 'css', '*.css'))))
     css = css.replace('url(fonts/', 'url(../fonts/')
     js = ''.join(read(os.path.relpath(p, ROOT)) for p in sorted(glob.glob(os.path.join(ROOT, 'src', 'js', '*.js'))))
-    stories = f'const DATA = {compact("data/lore.json")};\n'
+    stories = f'const DATA = {compact("data/lore.json")};\nconst FIGC = {compact("data/figchart.json")};\nconst CHART_ART = {compact("data/chartart.json")};\n'
     sky = f'const POS = {compact("data/positions.json")};\nconst CALD = {compact("data/cal.json")};\nconst CALP = {compact("data/patterns.json")};\n'
 
     f_css = emit('site', 'css', minify(css, 'css'))

@@ -47,7 +47,7 @@ function render() {
       ar: flip ? `مقلوبة كما كانت تُرى من ${POS.cult[state.cul].place_ar}: كان الناس هناك ينظرون نحو الشمال ليروها، فتبدو مقلوبة مقارنة بخرائط النجوم الشمالية.` : 'خريطة من مواقع النجوم الحقيقية، كما تُرى عند النظر نحو الجنوب والأفق في الأسفل. الخطوط تُظهر شكل الكوكبة الحديث.',
       af: flip ? `Gedraai soos dit van ${POS.cult[state.cul].place_af} af gelyk het: mense daar moes noord kyk om dit te sien, so dit lyk onderstebo in vergelyking met 'n noordelike sterrekaart.` : "Sterrekaart volgens werklike sterposisies, soos gesien as jy suid kyk met die horison onder. Die lyne wys die moderne vorm van die sterrebeeld."
     }[vlang];
-    h += `<figure class="chart${flip ? ' flip' : ''}">${chart}<figcaption${vlang === 'ar' ? ' dir="rtl" lang="ar" class="rtl"' : ''}>${esc(cap)}</figcaption></figure>`;
+    h += `<figure class="chart${flip ? ' flip' : ''}">${chartArt(state.con, chart, state.cul)}${chartArtBtns(state.con, state.cul, vlang)}<figcaption${vlang === 'ar' ? ' dir="rtl" lang="ar" class="rtl"' : ''}>${esc(cap)}</figcaption></figure>`;
   }
   if (pos) h += skyPanel(pos, vlang, c);
   // the in-card language switch: only on South African pages that have Afrikaans, which the top EN / عربي switch does not offer
@@ -70,6 +70,8 @@ function render() {
     h += `</div>`;
   } else if (e && e.poemGroups) {
     h += poeHTML(e, L === 'ar');
+  } else if (e && e.figures) {
+    h += figHTML(e, L === 'ar');
   } else if (e) {
     const hasAf = state.cul === 'safrica' && e.af;
     const opts = [['en', 'English'], ['ar', 'العربية']]; if (hasAf) opts.splice(1, 0, ['af', 'Afrikaans']);
@@ -87,7 +89,7 @@ function render() {
     if (e.poem && e.poem.full) {
       h += poemFold(e.poem, lang === 'ar') + poemMeaning(state.con, lang === 'ar');
     } else if (e.poem) h += poemHTML(e.poem);
-    if (state.cul === 'arab') h += poeConLinks(state.con, lang === 'ar');
+    if (state.cul === 'arab') h += figConLinks(state.con, lang === 'ar') + poeConLinks(state.con, lang === 'ar');
     const others = CULTURES.filter(cu => cu.id !== state.cul && (DATA.lore[state.con] || {})[cu.id]);
     h += `<div class="none-box" style="margin-top:22px"><span class="sect-lbl">${state.lang === 'ar' ? 'النجوم نفسها في ثقافات أخرى' : 'The same stars, other cultures'}</span><div class="links">${others.map(cu => `<button type="button" data-cul="${cu.id}" style="--cc:var(--c-${cu.id})"><span class="dot"></span>${culLbl(cu)}</button>`).join('')}${DATA.sci[state.con] ? `<button type="button" data-cul="science" style="--cc:var(--c-science)"><span class="dot"></span>${state.lang === 'ar' ? 'علم هذه النجوم' : 'The science of these stars'}</button>` : ''}</div></div>`;
   } else if (ARAB_SRC.has(state.con)) {
