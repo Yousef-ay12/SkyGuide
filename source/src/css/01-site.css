@@ -758,7 +758,6 @@ input[type=radio], input[type=checkbox] { accent-color: var(--accent); }
 .poem-mean p { margin: 6px 0 0; line-height: 1.7; }
 /* Poems and the star calendar */
 .poe-lead { max-width: 68ch; margin: 0 0 6px; }
-.poe-shift { max-width: 68ch; margin: 0 0 10px; font-size: 15px; }
 .poe-nowline { margin: 0 0 12px; padding: 8px 12px; border-radius: 8px; background: color-mix(in srgb, var(--c-arab) 14%, transparent); font-size: 15.5px; }
 .poe-nowline a { color: inherit; font-weight: 600; }
 .poe-jump { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin: 0 0 18px; }
@@ -768,18 +767,15 @@ input[type=radio], input[type=checkbox] { accent-color: var(--accent); }
 .pv-lbl { font-size: 12.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .rtl .pv-lbl { letter-spacing: 0; text-transform: none; font-size: 14px; }
 .pverse { margin: 0 0 14px; padding: 12px 16px; border-radius: 6px; background: var(--accent-soft); scroll-margin-top: 90px; }
-.pverse.is-now { box-shadow: inset 3px 0 0 var(--c-arab); }
-.rtl .pverse.is-now { box-shadow: inset -3px 0 0 var(--c-arab); }
-.pv-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.rtl .pv-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 .pv-head b { font-weight: 600; font-size: 17px; }
-.pv-date { font-size: 14px; color: var(--muted); }
 .pv-now { font-size: 12.5px; padding: 0 8px; border-radius: 999px; border: 1px solid var(--c-arab); color: var(--c-arab); }
 .pv-stars { margin: 0 0 4px; font-size: 14px; color: var(--muted); }
 .pv-ar { font-family: var(--f-ar); font-size: 22px; line-height: 1.9; direction: rtl; text-align: center; margin: 4px 0; }
 .pverse .bayt { display: flex; flex-wrap: wrap; gap: 0 2em; justify-content: space-around; }
 .pverse .bayt span { flex: 1 1 11em; text-align: center; }
 .pv-mean { margin: 6px 0 0; max-width: 70ch; }
-.rtl .pv-mean, .rtl .pv-head b, .rtl .pv-stars, .rtl .pv-date, .rtl .poe-lead, .rtl .poe-shift, .rtl .poe-nowline, .rtl .poe-chip, .rtl .pv-by { font-family: var(--f-ar); }
+.rtl .pv-mean, .rtl .pv-head b, .rtl .pv-stars, .rtl .poe-lead, .rtl .poe-nowline, .rtl .poe-chip, .rtl .pv-by { font-family: var(--f-ar); }
 .rtl .pv-mean { font-size: 1.06em; line-height: 1.9; }
 .pv-note { margin: 6px 0 0; font-size: 15px; color: var(--muted); max-width: 70ch; }
 .pv-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-top: 6px; }
@@ -788,20 +784,23 @@ input[type=radio], input[type=checkbox] { accent-color: var(--accent); }
 .qgroup > p .pv-go { margin-inline-start: 6px; }
 .poe-src { margin-top: 20px; }
 .poe-cl { margin-top: 22px; }
-.pv-m { display: block; width: 100%; font-size: 12.5px; letter-spacing: .02em; color: var(--c-arab); font-weight: 600; }
 .poe-how { max-width: 68ch; }
-.poe-mt { border-collapse: collapse; width: 100%; font-size: 14.5px; }
-.poe-mt th, .poe-mt td { text-align: start; vertical-align: top; padding: 7px 8px; border-bottom: 1px solid var(--line); }
-.poe-mt th { font-size: 13px; color: var(--muted); font-weight: 600; }
-.poe-mt td:first-child { color: var(--muted); width: 2em; }
-.poe-mt td a { color: var(--accent); font-weight: 600; text-decoration: none; }
-.poe-mt tr.is-now td { background: color-mix(in srgb, var(--c-arab) 10%, transparent); }
-.poe-mt .pv-now { margin-inline-start: 6px; }
-.poe-half, .poe-con { display: block; font-size: 12.5px; color: var(--muted); }
-.poe-half { color: var(--c-arab); }
-.poe-mt .nw { white-space: nowrap; }
-.rtl .poe-mt, .rtl .poe-how, .rtl .pv-m { font-family: var(--f-ar); }
-@media (max-width: 560px) { .poe-mt { font-size: 13.5px; } .poe-mt th, .poe-mt td { padding: 6px 5px; } .poe-mt .nw { white-space: normal; min-width: 4.5em; } }
+.poe-howd, .poe-sint { margin: 10px 0; }
+.poe-howd > summary, .poe-sint > summary { cursor: pointer; color: var(--accent); min-height: 40px; display: flex; align-items: center; }
+.poe-sint > summary { font-size: 14px; min-height: 36px; }
+.poe-sint > p { max-width: 68ch; }
+.poe-season { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 22px 0 2px; padding-top: 12px; border-top: 1px solid var(--line); }
+.poe-season span { font-size: 13px; font-weight: 400; color: var(--muted); }
+.pvd { border-bottom: 1px solid var(--line); }
+.pvd > summary { list-style: none; cursor: pointer; display: flex; align-items: baseline; gap: 10px; padding: 11px 2px; min-height: 44px; }
+.pvd > summary::-webkit-details-marker { display: none; }
+.pvd > summary::after { content: '+'; margin-inline-start: auto; color: var(--muted); font-size: 18px; line-height: 1; }
+.pvd[open] > summary::after { content: '−'; }
+.pvd-n { min-width: 2.6em; font-size: 13px; color: var(--c-arab); font-variant-numeric: tabular-nums; }
+.pvd-date { font-size: 13.5px; color: var(--muted); }
+.pvd.is-now > summary { background: color-mix(in srgb, var(--c-arab) 10%, transparent); border-radius: 8px; }
+.pvd > .pverse { margin: 0 0 14px; }
+.rtl .pvd > summary, .rtl .poe-season, .rtl .poe-howd > summary, .rtl .poe-sint > summary, .rtl .poe-how { font-family: var(--f-ar); }
 @media (max-width: 560px) { .pv-ar { font-size: 19px; } .pverse { padding: 10px 12px; } }
 .poe .qgroup { scroll-margin-top: 80px; }
 .pv-sum { margin: 8px 0 0; padding: 8px 12px; border-radius: 6px; background: var(--panel); max-width: 72ch; line-height: 1.6; }
