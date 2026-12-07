@@ -83,12 +83,6 @@ Requires an internet connection. Without one, the forecast box says it cannot lo
 |---|---|---|---|---|
 | Google Forms (form response endpoint) | Receives the feedback form | `fbSend` in `13-feedback.js` | No (public form address) | Sent with `no-cors`, so the page cannot read Google's reply; a completed request counts as sent. Requires internet. |
 
-### Visitor count
-
-| Name | Provides | Used by | Key | Notes |
-|---|---|---|---|---|
-| GoatCounter (`skyguide.goatcounter.com/count`; its script is a copy in `00c-goatcounter.js`) | Anonymous page counts for the site's maker | `STATS` in `00b-stats.js`, called from `writeHash()` and the Home page | No key; the account name (`skyguide`) is `NAME` in `00b-stats.js`; set it to `''` to switch counting off | Counts only on `yousef-ay12.github.io` and only when `NAME` is set, never in previews or on localhost. Each page counts once per change (`/`, `/Ori-arab`, `/events/<id>`). No cookies, nothing stored on the device. Visits made offline are not counted. |
-
 ## 5. Links out (not called by the site)
 
 Stellarium Web (`10-stellarium.js`) opens a star, object or constellation in stellarium-web.org at the chosen place and time. Story and science sources link to their pages (Wikipedia, Perseus, ctext.org, sacred-texts.com, the Urjuza site, NASA, ESA, and others listed in the Sources panel).

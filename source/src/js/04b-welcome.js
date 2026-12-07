@@ -90,14 +90,12 @@ const WELCOME = (() => {
     document.body.appendChild(el); document.documentElement.classList.add('wel-open');
     draw(); document.addEventListener('keydown', key);
     const f = el.querySelector('.hm-pri'); if (f) f.focus({preventScroll: true});
-    try { STATS.page('', true); } catch (e) {}
   }
   function hide() {
     if (!el) return; mark();
     el.remove(); el = null; document.documentElement.classList.remove('wel-open'); document.removeEventListener('keydown', key);
     if (back && back.focus && back !== document.body) back.focus({preventScroll: true});
     setTimeout(() => { try { TOUR.note(); } catch (e) {} }, 600);
-    setTimeout(() => { try { STATS.page(); } catch (e) {} }, 0);
   }
   // the site opens on the home page, unless a link named a particular page
   function first(hadHash) { if (!hadHash) show(); }
