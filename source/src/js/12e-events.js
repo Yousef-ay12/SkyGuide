@@ -297,7 +297,7 @@ const EVENTS = (() => {
   let VIEW = 'list', F = new Set(), ONLYVIS = false, ONLYSAVED = false, CY = 0, CM = 0, SEL = null;
   function pageHTML() {
     const L = list();
-    const head = `<div class="card-head"><div><div class="eyebrow"><span class="dot"></span>${tx('Tonight', 'الليلة')}</div><h2>${tx("What's next in the sky?", 'ماذا بعد في السماء؟')}</h2>
+    const head = `<div class="card-head ev-head"><div><div class="eyebrow"><span class="dot"></span>${tx('Tonight', 'الليلة')}</div><h2>${tx("What's next in the sky?", 'ماذا بعد في السماء؟')}</h2>
       <p class="gls">${tx('Eclipses, meteor showers, planets and the Moon, worked out for where you are. Every date is calculated, and past events drop off by themselves.', 'الكسوف والخسوف والشهب والكواكب والقمر، محسوبة لمكانك. كل موعد محسوب، والأحداث المنقضية تختفي من تلقاء نفسها.')}</p></div>
       <div class="ev-hplace"><button type="button" class="ev-placebtn" data-evplace>${svg('pin', 18)}${esc(place().name)}</button></div></div>`;
     if (FAILED || !L.length) return head + `<div class="ev-empty">${tx('The events could not be worked out on this device. Try reloading the page.', 'تعذّر حساب الأحداث على هذا الجهاز. جرّب إعادة تحميل الصفحة.')}</div>`;
@@ -414,7 +414,7 @@ const EVENTS = (() => {
   }
   function detailHTML(id) {
     const e = byId(id);
-    if (!e) return `<div class="card-head"><div><div class="eyebrow"><span class="dot"></span>${tx("What's next in the sky", 'ماذا بعد في السماء')}</div><h2>${tx('Event not found', 'لم يُعثر على الحدث')}</h2><p class="gls">${tx('It may be more than four months in the past, or the link is incomplete.', 'ربما مضى عليه أكثر من أربعة أشهر، أو أن الرابط ناقص.')}</p></div></div><button type="button" class="ev-sec" data-evall>${tx('All upcoming events', 'كل الأحداث القادمة')}</button>`;
+    if (!e) return `<div class="card-head ev-head"><div><div class="eyebrow"><span class="dot"></span>${tx("What's next in the sky", 'ماذا بعد في السماء')}</div><h2>${tx('Event not found', 'لم يُعثر على الحدث')}</h2><p class="gls">${tx('It may be more than four months in the past, or the link is incomplete.', 'ربما مضى عليه أكثر من أربعة أشهر، أو أن الرابط ناقص.')}</p></div></div><button type="button" class="ev-sec" data-evall>${tx('All upcoming events', 'كل الأحداث القادمة')}</button>`;
     const r = local(e), past = e.t < NOW() - 6 * HR, where = whereSeen(e);
     let h = `<button type="button" class="ev-back" data-evall>${ar() ? '→' : '←'} ${tx('All events', 'كل الأحداث')}</button>
       <section class="ev-dhero"><span class="ev-hart">${art(e)}</span><div class="ev-hb"><span class="ev-cat" style="--ec:${CAT[e.cat].c}">${tx(CAT[e.cat].en, CAT[e.cat].ar)}${past ? ' · ' + tx('Past event', 'حدث منقضٍ') : ''}</span>

@@ -137,7 +137,12 @@
 .ev-city:hover, .ev-city.on { background: color-mix(in srgb, var(--ink) 7%, transparent); }
 .ev-city .muted { font-size: 13.5px; }
 /* the events page head: the title takes the full width, the place button sits under it on narrow screens */
-.evp .card-head > div:first-child { flex: 1 1 420px; min-width: 0; }
+.card-head.ev-head { display: flex !important; flex-wrap: wrap; align-items: flex-start; }
+.card-head.ev-head > div:first-child { flex: 1 1 420px; min-width: 0; }
+.card-head.ev-head .eyebrow { width: auto !important; }
+.card-head.ev-head .ev-hplace { display: block; flex: 0 1 auto; max-width: 100%; }
+.ev-placebtn { max-width: 100%; }
+@media (max-width: 640px) { .card-head.ev-head > div:first-child { flex-basis: 100%; } }
 @media (max-width: 640px) { .ev-dhero .ev-hart, .ev-hero .ev-hart { min-height: 200px; } .ev-hplace { align-self: flex-start; } }
 /* small phones: five round buttons and the logo must fit in the top bar */
 @media (max-width: 400px) {
