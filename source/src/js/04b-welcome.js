@@ -65,6 +65,7 @@ const WELCOME = (() => {
       <div class="hm-wrap">
         <div class="hm-doors">${t.doors.map(([id, k, h, d]) => `<button type="button" class="hm-door" data-wsec="${id}" style="--sc:var(--s-${id})">${pic[id]}<span class="hm-shade" aria-hidden="true"></span>
           <span class="hm-dk"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">${ic[id]}</svg>${k}</span><b>${h}</b><small>${d}</small></button>`).join('')}</div>
+        ${EVENTS.homeHTML()}
         <section class="hm-feat"><p class="hm-eb">${t.fe}</p><h3 class="hm-ft">${t.ft}</h3><p class="hm-fp">${t.fp}</p>
           <div class="hm-chips" role="tablist">${HOME_ORI.cul.map(c => `<button type="button" role="tab" data-hc="${c.k}" aria-selected="${c.k === cul}"><span style="background:${c.col}"></span>${ar ? c.nar : c.n}</button>`).join('')}</div>
           <div class="hm-fg"><div class="hm-plate"><img src="art/home/orion.webp" alt=""><svg class="hm-art" viewBox="0 0 1600 1200" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Orion"></svg></div><article class="hm-story" aria-live="polite"></article></div></section>
@@ -79,7 +80,7 @@ const WELCOME = (() => {
     el.querySelectorAll('[data-hc]').forEach(b => b.addEventListener('click', () => { cul = b.dataset.hc; feature(); }));
     el.querySelectorAll('[data-wlang]').forEach(b => b.addEventListener('click', () => { state.lang = b.dataset.wlang; try { localStorage.setItem('osms-lang', state.lang); } catch (e) {} draw(); try { buildList(document.getElementById('q').value); render(); } catch (e) {} }));
     el.querySelector('[data-wx]').addEventListener('click', hide);
-    feature();
+    feature(); EVENTS.fillHome();
   }
   function key(ev) { if (ev.key === 'Escape') hide(); }
   function show() {

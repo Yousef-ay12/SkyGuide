@@ -6,7 +6,7 @@
    the thing you tapped, any pictures you had opened and how far down you were. While you are on the new page a
    pill at the bottom says "← Back to …". Tapping a tab or the list moves on without a step, as before. */
 const BACK = (() => {
-  const PLAIN = '#top, #subnav, #index, #setpanel, .retpill';
+  const PLAIN = '#top, #subnav, #index, #setpanel, .retpill, .con-tabs';
   let pending = null, popping = 0, pill = null;
   try { history.scrollRestoration = 'manual'; } catch (e) {}
   const card = () => document.getElementById('card');
@@ -48,12 +48,16 @@ const BACK = (() => {
     history.pushState({from: s}, '', h);
   }
   function go(href) {
+    if (conOf(href) && conOf(href) === conOf(location.hash)) { pending = null; history.replaceState(null, '', href); open(); return; }
     step(href);
     if (open()) { const c = card(); if (c && c.getBoundingClientRect().top < 0) window.scrollTo({top: Math.max(0, c.getBoundingClientRect().top + scrollY - 10), behavior: 'instant'}); }
   }
   // writeHash calls this when the page changed: a step after a link inside the page, otherwise the address is only updated
+  // the same constellation in another culture (or Science) is the same screen: switching tabs leaves no step
+  const conOf = x => { const m = decodeURIComponent(String(x || '').replace(/^#/, '')).match(/^([A-Za-z]+)-[a-z]+$/); return m ? m[1] : null; };
   function write(h) {
-    if (pending && Date.now() - pending.t < 2500 && !popped()) step(h);
+    const same = conOf(h) && conOf(h) === conOf(location.hash);
+    if (!same && pending && Date.now() - pending.t < 2500 && !popped()) step(h);
     else { pending = null; history.replaceState(null, '', h); }
   }
 
@@ -86,6 +90,7 @@ const BACK = (() => {
     if (h === 'astro') return ar ? 'الليلة' : 'Tonight';
     const tool = ASTRO_PAGES.find(p => p[0] === h); if (tool) return tool[ar ? 2 : 1];
     if (/^guides/.test(h)) return ar ? 'للمرشدين' : 'For guides';
+    if (/^events\//.test(h)) { const e = EVENTS.byId(h.slice(7)); return e ? EVENTS.title(e) : (ar ? 'ماذا بعد' : "What's next"); }
     const m = h.match(/^([A-Za-z]+)-([a-z]+)/), c = m && byKey[m[1]];
     if (!c) return ar ? 'الصفحة السابقة' : 'the last page';
     const con = m[1], cul = m[2], cn = id => ar ? CUL_NAME_AR[id] : cname(id), nm = ar ? c.ar : c.latin;

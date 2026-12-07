@@ -10,7 +10,7 @@ const SEC_ICON = {
 // the fourth tab opens the whole-sky map; it is not a section of pages
 const SKY_TAB = ['sky', 'Sky map', 'خريطة السماء'];
 // Tonight's pages, and Science's special pages (the rest of Science is the constellations)
-const ASTRO_PAGES = [['astro', 'Overview', 'نظرة عامة'], ['plan', 'Plan a night', 'خطّط لليلتك'], ['guide', 'My night', 'ليلتي'], ['calendar', 'Sky calendar', 'تقويم السماء'], ['quiz', 'Quiz', 'اختبر معلوماتك'], ['learn', 'For guides', 'للمرشدين']];
+const ASTRO_PAGES = [['astro', 'Overview', 'نظرة عامة'], ['events', "What's next", 'ماذا بعد'], ['plan', 'Plan a night', 'خطّط لليلتك'], ['guide', 'My night', 'ليلتي'], ['calendar', 'Sky calendar', 'تقويم السماء'], ['quiz', 'Quiz', 'اختبر معلوماتك'], ['learn', 'For guides', 'للمرشدين']];
 const SCI_PAGES = [['SCI', 'Overview', 'نظرة عامة'], ['', 'Constellations', 'الكوكبات'], ['SOL', 'Solar System', 'المجموعة الشمسية'], ['STAR', 'Why stars shine', 'لماذا تضيء النجوم'], ['DSO', 'Deep sky', 'الأجرام العميقة'], ['COS', 'Cosmology', 'علم الكون']];
 const SCI_SPECIAL = new Set(SCI_PAGES.map(x => x[0]).filter(Boolean));
 const CUL_AR_SHORT = {arab: 'العرب', greek: 'الإغريق', egypt: 'مصر القديمة', china: 'الصين', japan: 'اليابان', india: 'الهند', safrica: 'جنوب أفريقيا'};
@@ -81,6 +81,7 @@ function applyChrome() {
   const cb = document.getElementById('iconbtn'); if (cb) { cb.lastChild.textContent = ' ' + t.icon; }
   try { PICSAVE.label(); } catch (e) {}
   document.querySelectorAll('.ntab').forEach(b => { const n = SECTIONS.concat([SKY_TAB]).find(x => x[0] === b.dataset.sec), tx = b.querySelector('.n-t'); if (n && tx) tx.textContent = ar ? n[2] : n[1]; });
+  { const eb = document.getElementById('evhd'), et = ar ? 'ماذا بعد في السماء' : "What's next in the sky"; if (eb) { eb.setAttribute('aria-label', et); eb.title = et; eb.querySelector('.setlbl').textContent = ar ? 'ماذا بعد' : "What's next"; } }
   set('#setbtn .setlbl', t.settings); set('#srchbtn .setlbl', ar ? 'بحث' : 'Search'); const sbn = document.getElementById('srchbtn'); if (sbn) sbn.setAttribute('aria-label', ar ? 'ابحث في الموقع كله' : 'Search the whole site'); const hd2 = document.getElementById('setpanel'); if (hd2) { hd2.setAttribute('dir', ar ? 'rtl' : 'ltr'); hd2.classList.toggle('rtl', ar); } set('#index > summary > span:first-child', t.cons); set('.search .sect-lbl', t.search);
   const cnt = document.getElementById('count'); if (cnt && cnt.dataset[L]) cnt.textContent = cnt.dataset[L];
 }
@@ -162,6 +163,7 @@ function inList(con, cul) { if (cul === 'science') return !!DATA.sci[con]; if (c
 function firstFor(cul) { const c = DATA.constellations.find(x => !ARAB_SRC.has(x.key) && hasLore(x.key, cul)); return c ? c.key : 'Ori'; }
 function setCulture(id) {
   const wasCal = TOOL_TABS.has(state.cul);
+  if (id === 'events' && !EVENTS.opening) EVENTS.sel = null;   // the page's tab and links open the list; EVENTS.open picks one event
   state.cul = id;
   if (TOOL_TABS.has(id)) { render(); return; }
   if (wasCal && !byKey[state.con]) state.con = 'Ori';

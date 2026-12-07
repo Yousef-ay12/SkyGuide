@@ -1,7 +1,7 @@
 function render() {
   document.documentElement.lang = state.lang;
   document.getElementById('card').classList.remove('conpage');
-  document.getElementById('card').classList.toggle('tpage', ['plan', 'learn', 'quiz', 'guide', 'calendar'].includes(state.cul) || (state.cul === 'science' && SCI_SPECIAL.has(state.con) && state.con !== 'SCI'));   // so screen readers read the page in the language it is in
+  document.getElementById('card').classList.toggle('tpage', ['plan', 'learn', 'quiz', 'guide', 'calendar', 'events'].includes(state.cul) || (state.cul === 'science' && SCI_SPECIAL.has(state.con) && state.con !== 'SCI'));   // so screen readers read the page in the language it is in
   writeHash();
   setTimeout(() => BACK.sync(), 0);
   { const fp = document.getElementById('feedback'); if (fp && !fp.hidden) fbRender(); }
@@ -10,6 +10,7 @@ function render() {
   if (state.con === 'CUL' && secOf(state.cul) === 'culture') { const card = document.getElementById('card'); card.style.setProperty('--cc', `var(--c-${state.cul})`); card.innerHTML = culHubHTML(state.cul, state.lang === 'ar' ? 'ar' : 'en'); return; }
   if (state.cul === 'science' && state.con === 'SCI') { const card = document.getElementById('card'); card.style.setProperty('--cc', 'var(--c-science)'); card.innerHTML = sciHubHTML(state.lang === 'ar' ? 'ar' : 'en'); return; }
   if (state.cul === 'plan') { PLAN.render(); return; }
+  if (state.cul === 'events') { EVENTS.render(); return; }
   if (state.cul === 'learn') { GUIDES.render(); return; }
   if (state.cul === 'quiz') { QUIZ.render(); return; }
   if (state.cul === 'guide') {

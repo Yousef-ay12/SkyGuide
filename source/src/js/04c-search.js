@@ -21,6 +21,7 @@ const SEARCH = (() => {
     // pages
     [['astro', 'Tonight', 'الليلة'], ['guide', 'My night', 'ليلتي'], ['plan', 'Plan a night', 'خطّط لليلتك'], ['calendar', 'Sky calendar', 'تقويم السماء'], ['quiz', 'Quiz', 'اختبر معلوماتك'], ['learn', 'For guides', 'للمرشدين']]
       .forEach(([id, en, ar]) => add('page', en, ar, 'Tonight', 'الليلة', '', () => setCulture(id)));
+    add('page', "What's next in the sky", 'ماذا بعد في السماء', 'Upcoming events', 'الأحداث القادمة', 'events eclipse solar lunar meteor shower conjunction opposition supermoon occultation transit comet calendar أحداث كسوف خسوف شهب زخة اقتران تقابل القمر العملاق عبور', () => EVENTS.open(null));
     [['SCI', 'Science overview', 'العلم: نظرة عامة'], ['SOL', 'Solar System', 'المجموعة الشمسية'], ['STAR', 'Why stars shine', 'لماذا تضيء النجوم'], ['DSO', 'Deep sky', 'الأجرام العميقة'], ['COS', 'Cosmology', 'علم الكون']]
       .forEach(([k, en, ar]) => add('page', en, ar, 'Science', 'العلوم', '', () => open(k, 'science')));
     CULTURES.forEach(c => add('page', c.name + ' sky', CUL_AR_SKY[c.id], 'Stories', 'القصص', c.id, () => open('CUL', c.id)));
