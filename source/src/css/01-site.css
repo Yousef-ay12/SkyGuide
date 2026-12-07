@@ -875,7 +875,13 @@ body.psky-open { overflow: hidden; }
 .ps-tg .ps-mode { border-color: #ffffff55; }
 .ps-target { top: calc(env(safe-area-inset-top, 0px) + 62px); }
 
-.ps-note { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
+.ps-note { bottom: calc(var(--psbot, calc(env(safe-area-inset-bottom, 0px) + 140px)) + 10px); }
+/* lining up: only the list stays at the bottom, so the aim circle in the middle of the screen is never covered */
+.psky.lu-open .ps-nudge, .psky.lu-open .ps-tg, .psky.lu-open .ps-dir, .psky.lu-open .ps-credit, .psky.lu-open .ps-note, .psky.lu-open .ps-target, .psky.lu-open .ps-ptr, .psky.lu-open .ps-arrow { display: none !important; }
+.psky.lu-open .ps-sheet { max-height: 40vh; overflow-y: auto; }
+.ps-aim { z-index: 2; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-width: 3px; box-shadow: 0 0 0 2px #000a, 0 0 18px #f0c06099; animation: psaim 1.6s ease-in-out infinite; }
+@keyframes psaim { 50% { box-shadow: 0 0 0 2px #000a, 0 0 4px #f0c06033; } }
+@media (prefers-reduced-motion: reduce) { .ps-aim { animation: none; } }
 
 /* the sky map is still being worked on: a small tag by its title and a note on its start card */
 .ps-wip { display: inline-block; vertical-align: 2px; margin-inline-start: 6px; padding: 1px 7px; border-radius: 999px; background: #e8b95a; color: #1d1405; font-size: 11px; font-weight: 600; letter-spacing: 0; }
@@ -1078,3 +1084,4 @@ body.psky-open { overflow: hidden; }
 .pv-parts li { margin: 5px 0; line-height: 1.65; }
 .pv-parts li b { font-family: var(--f-ar); font-weight: 600; color: var(--c-arab); font-size: 1.06em; }
 .rtl .pv-parts, .rtl .pv-parts li { font-family: var(--f-ar); line-height: 1.9; }
+@media (max-height: 640px) { .psky.lu-open .ps-sheet { padding: 10px; gap: 6px; } .psky.lu-open .ps-lul button { font-size: 13px; padding: 5px 10px; } .psky.lu-open .ps-sheet .ps-alt { padding: 4px 10px; } }

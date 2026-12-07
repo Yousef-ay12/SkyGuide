@@ -578,6 +578,7 @@ const PSKY = (() => {
         <button type="button" class="pbtn ps-go" data-ps="go">${T('Start', 'ابدأ')}</button><button type="button" class="ps-alt" data-ps="drag">${T('No thanks, let me drag', 'لا، سأسحب بإصبعي')}</button></div></div>`;
     document.body.appendChild(el); document.body.classList.add('psky-open');
     cv = el.querySelector('canvas:not(.ps-gl)'); ctx = cv.getContext('2d');
+    try { const bot = el.querySelector('.ps-bot'), host = el; new ResizeObserver(() => host.style.setProperty('--psbot', bot.offsetHeight + 'px')).observe(bot); } catch (e) {}
     ui = {dir: el.querySelector('.ps-dir'), tg: el.querySelector('.ps-target'), arrow: el.querySelector('.ps-arrow'), ptr: el.querySelector('.ps-ptr')};
     glc = el.querySelector('.ps-gl'); gl = glInit(glc); glc.hidden = !gl;
     glc.addEventListener('webglcontextlost', e => { e.preventDefault(); e.target.hidden = true; if (e.target === glc) { gl = null; draw(); } });   // fall back to drawing in 2D FONT = getComputedStyle(document.body).fontFamily;
@@ -631,9 +632,9 @@ const PSKY = (() => {
     sh.innerHTML = `<p>${T('Point the middle of the screen at one of these that you can see, then tap it:', 'وجّه منتصف الشاشة إلى واحد من هذه تراه في السماء، ثم اضغط عليه:')}</p>`
       + (luItems.length ? `<div class="ps-lul">${luItems.map((x, i) => `<button type="button" data-ps="lux" data-i="${i}">${esc(x.n)}</button>`).join('')}</div>` : `<p class="muted">${T('Nothing bright is above the horizon right now.', 'لا يوجد جرم لامع فوق الأفق الآن.')}</p>`)
       + `<button type="button" class="ps-alt" data-ps="luc">${T('Cancel', 'إلغاء')}</button>`;
-    sh.hidden = false; el.querySelector('.ps-aim').hidden = false;
+    sh.hidden = false; el.querySelector('.ps-aim').hidden = false; el.classList.add('lu-open');   // the other controls step aside so the aim circle stays clear
   }
-  function closeLineUp() { if (!el) return; el.querySelector('.ps-sheet').hidden = true; el.querySelector('.ps-aim').hidden = true; }
+  function closeLineUp() { if (!el) return; el.querySelector('.ps-sheet').hidden = true; el.querySelector('.ps-aim').hidden = true; el.classList.remove('lu-open'); }
   function onKey(e) { if (e.key === 'Escape') close(); }
   function onClick(e) {
     const b = e.target.closest('[data-ps]'); if (!b) return;
