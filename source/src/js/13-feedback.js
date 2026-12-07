@@ -3,11 +3,11 @@ const FB = {url: 'https://docs.google.com/forms/d/e/1FAIpQLScozkqJMwmrHlOfCnMeou
             name: 'entry.1242525159', email: 'entry.2051052095', type: 'entry.740548683', msg: 'entry.1190509643'};
 const FB_TYPES = [['Suggestion', 'اقتراح'], ['Mistake in the content', 'خطأ في المحتوى'], ['Something not working', 'شيء لا يعمل كما ينبغي'], ['Other', 'غير ذلك']];
 const FBT = {
-  en: {h: 'Send feedback', intro: 'Tell me what you think, point out a mistake, or suggest something new. Only I see your message; nothing you send is shown on this page.',
+  en: {h: 'Send feedback', intro: 'Tell me what you think, point out a mistake, or suggest something new.',
        name: 'Name', opt: 'optional', email: 'Email', emailHint: 'only if you would like a reply', type: 'Type', choose: 'Choose…', msg: 'Message', send: 'Send', sending: 'Sending…',
        need: 'Please write a message first.', needName: 'Please write your name.', needType: 'Please choose a type.', badEmail: 'That email address does not look right. Fix it or leave the box empty.', wait: 'Please wait a few seconds before sending again.',
        ok: 'Thank you! Your message has been sent.', again: 'Send another message', fail: 'Sorry, the message could not be sent. Check your internet connection and try again.'},
-  ar: {h: 'أرسل ملاحظاتك', intro: 'أخبرني برأيك، أو نبّهني إلى خطأ، أو اقترح شيئًا جديدًا. لا يرى رسالتك أحد غيري، ولا يظهر شيء منها في هذه الصفحة.',
+  ar: {h: 'أرسل ملاحظاتك', intro: 'أخبرني برأيك، أو نبّهني إلى خطأ، أو اقترح شيئًا جديدًا.',
        name: 'الاسم', opt: 'اختياري', email: 'البريد الإلكتروني', emailHint: 'فقط إن أردت ردًّا', type: 'النوع', choose: 'اختر…', msg: 'الرسالة', send: 'إرسال', sending: 'جارٍ الإرسال…',
        need: 'اكتب رسالتك أولًا من فضلك.', needName: 'اكتب اسمك من فضلك.', needType: 'اختر النوع من فضلك.', badEmail: 'يبدو أن البريد الإلكتروني غير صحيح. صحّحه أو اترك الخانة فارغة.', wait: 'انتظر بضع ثوانٍ قبل أن ترسل مرة أخرى.',
        ok: 'شكرًا لك! أُرسلت رسالتك.', again: 'أرسل رسالة أخرى', fail: 'عذرًا، تعذّر إرسال الرسالة. تحقّق من اتصالك بالإنترنت ثم حاول مرة أخرى.'}
