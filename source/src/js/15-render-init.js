@@ -46,11 +46,11 @@ function render() {
   const flip = pos && pos.face === 'N' && !pos.never;
   if (chart) {
     const cap = {
-      en: flip ? `Turned the way it looked from ${POS.cult[state.cul].place}: people there faced north to see it, so it appears upside down compared with a northern star map.` : 'Star chart from real star positions, oriented as seen facing south with the horizon at the bottom. Lines show the modern constellation figure.',
-      ar: flip ? `مقلوبة كما كانت تُرى من ${POS.cult[state.cul].place_ar}: كان الناس هناك ينظرون نحو الشمال ليروها، فتبدو مقلوبة مقارنة بخرائط النجوم الشمالية.` : 'خريطة من مواقع النجوم الحقيقية، كما تُرى عند النظر نحو الجنوب والأفق في الأسفل. الخطوط تُظهر شكل الكوكبة الحديث.',
-      af: flip ? `Gedraai soos dit van ${POS.cult[state.cul].place_af} af gelyk het: mense daar moes noord kyk om dit te sien, so dit lyk onderstebo in vergelyking met 'n noordelike sterrekaart.` : "Sterrekaart volgens werklike sterposisies, soos gesien as jy suid kyk met die horison onder. Die lyne wys die moderne vorm van die sterrebeeld."
+      en: flip ? `Turned the way it looked from ${POS.cult[state.cul].place}: people there faced north to see it, so it appears upside down compared with a northern star map.` : 'Star chart from real star positions, oriented as seen facing south with the horizon at the bottom.',
+      ar: flip ? `مقلوبة كما كانت تُرى من ${POS.cult[state.cul].place_ar}: كان الناس هناك ينظرون نحو الشمال ليروها، فتبدو مقلوبة مقارنة بخرائط النجوم الشمالية.` : 'خريطة من مواقع النجوم الحقيقية، كما تُرى عند النظر نحو الجنوب والأفق في الأسفل.',
+      af: flip ? `Gedraai soos dit van ${POS.cult[state.cul].place_af} af gelyk het: mense daar moes noord kyk om dit te sien, so dit lyk onderstebo in vergelyking met 'n noordelike sterrekaart.` : "Sterrekaart volgens werklike sterposisies, soos gesien as jy suid kyk met die horison onder."
     }[vlang];
-    h = navb + `<section class="con-hero">` + h.slice(navb.length) + `<figure class="chart${flip ? ' flip' : ''}">${chartArt(state.con, chart, state.cul)}${chartArtBtns(state.con, state.cul, vlang)}<figcaption${vlang === 'ar' ? ' dir="rtl" lang="ar" class="rtl"' : ''}>${esc(cap)}</figcaption></figure></section>`;
+    h = navb + `<section class="con-hero">` + h.slice(navb.length) + `<figure class="chart${flip ? ' flip' : ''}">${chartArt(state.con, chart, state.cul)}${chartArtBtns(state.con, state.cul, vlang)}<figcaption${vlang === 'ar' ? ' dir="rtl" lang="ar" class="rtl"' : ''}>${esc(cap)} ${lineNote(state.con, vlang)}</figcaption></figure></section>`;
   }
   h += conFacts(state.con, L === 'ar') + conTabs(state.con, L === 'ar') + '<!--body-->';
   if (pos) h += skyPanel(pos, vlang, c);

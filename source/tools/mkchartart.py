@@ -177,6 +177,12 @@ def main():
             c = P['cul'][cul].get(ALIAS.get(key, key)) or P['cul'][cul].get(key)
             if c and c.get('a') and all(p[2] in S for p in c['a']['p']):
                 a = c['a']; e[cul] = [a['f'], a['sz'][0], a['sz'][1], art_matrix(a, to_chart)]
+                if cul == 's' and c.get('l'):   # al-Sufi's own figure lines, shown with his art in place of the modern ones
+                    d = []
+                    for line in c['l']:
+                        pts = [to_chart(S[h][1], S[h][2]) for h in line if h in S]
+                        if len(pts) > 1: d.append('M' + ' L'.join(f'{x:.1f},{y:.1f}' for x, y in pts))
+                    if d: e['sl'] = ' '.join(d)
         if e: out[key] = e
         report.append(f'{key}: {q}, art {"".join(sorted(e))}')
     with open(os.path.join(ROOT, 'data', 'chartart.json'), 'w', encoding='utf-8') as f:
