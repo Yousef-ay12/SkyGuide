@@ -44,6 +44,7 @@ There is one HTML page. The URL hash says which page to show (`#Ori-arab`, `#COS
 | What | Where |
 |---|---|
 | Pages (rendering) | `src/js/15-render-init.js` (`render()`): constellation and story pages; tool pages are drawn by their modules (`PLAN.render`, `QUIZ.render`, `GUIDES.render`, `EVENTS.render`, `calHTML`, `AG.guideHTML`); overviews in `12b-overviews.js` (Stories, Tonight) and `09g-science-overview.js` (Science) |
+| Visitor count (GoatCounter) | `src/js/00b-stats.js` (settings; `NAME = ''` switches it off), `src/js/00c-goatcounter.js` (GoatCounter's script, copied unchanged) |
 | Home page | `src/js/04b-welcome.js`, data in `04a-home-data.js`, pictures in `source/art/home/` |
 | Navigation (sections, page chips, top bar, phone bottom bar) | `src/js/04-nav.js` |
 | Back button | `src/js/04f-back.js` |
