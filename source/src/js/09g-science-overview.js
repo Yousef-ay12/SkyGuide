@@ -9,13 +9,13 @@ function sciHubHTML(lang) {
   const ar = lang === 'ar', L = (en, a) => ar ? a : en;
   const ic = (p, c) => `<span class="hub-ic" style="--hc:${c}"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${p}</svg></span>`;
   let h = `<div class="hub${ar ? ' rtl' : ''}"${ar ? ' dir="rtl" lang="ar"' : ''}>`;
-  h += `<div class="hub-top"><div><div class="eyebrow" style="--cc:var(--c-science)"><span class="dot"></span>${L('Science', 'العلم')}</div><h2>${L('Science', 'العلم')}${ar ? '' : ' <span class="arn2" lang="ar">العلم</span>'}</h2><p class="muted">${L('What the night sky is really made of', 'ممّ تتكوّن سماء الليل حقًّا')}</p></div></div>`;
+  h += `<div class="hub-top"><div><div class="eyebrow" style="--cc:var(--c-science)"><span class="dot"></span>${L('Science', 'العلوم')}</div><h2>${L('Science', 'العلوم')}${ar ? '' : ' <span class="arn2" lang="ar">العلوم</span>'}</h2><p class="muted">${L('What the night sky is really made of', 'ممّ تتكوّن سماء الليل حقًّا')}</p></div></div>`;
   // Cosmology first, as the new part
   h += `<button type="button" class="hub-feat" data-hub="COS"><svg class="hub-rings" aria-hidden="true" viewBox="0 0 150 150"><circle cx="75" cy="75" r="20"/><circle cx="75" cy="75" r="38"/><circle cx="75" cy="75" r="56"/><circle cx="75" cy="75" r="72"/></svg>
-    <span class="hub-new">${L('NEW', 'جديد')}</span><span class="hub-ft"><b>${L('Cosmology', 'علم الكون')}</b>${ar ? '' : '<span lang="ar">علم الكون</span>'}</span>
+    <span class="hub-new">${L('New', 'جديد')}</span><span class="hub-ft"><b>${L('Cosmology', 'علم الكون')}</b>${ar ? '' : '<span lang="ar">علم الكون</span>'}</span>
     <span class="hub-fd">${L('The structure of the universe, gravitational waves, how galaxies form and live, and dark matter and dark energy.', 'بنية الكون، وموجات الجاذبية، وكيف تتكوّن المجرات وتعيش، والمادة المظلمة والطاقة المظلمة.')}</span>
     <span class="hub-parts">${COS_PARTS.map(p => `<span>${ar ? p.ar : p.en}</span>`).join('')}</span></button>`;
-  h += `<div class="hub-grid">${SCI_HUB.map(([k, en, a, den, dar, p, c]) => `<button type="button" class="hub-card" data-hub="${k}">${ic(p, c)}<b>${L(en, a)}</b><span>${L(den, dar)}</span></button>`).join('')}</div>`;
+  h += `<div class="hub-grid">${SCI_HUB.map(([k, en, a, den, dar, p, c]) => `<button type="button" class="hub-card" data-hub="${k}" style="--hc:${c}">${k === '' ? '<img class="hub-ph" src="art/home/orion.webp" alt="" loading="lazy"><span class="hub-sh" aria-hidden="true"></span>' : ''}${ic(p, c)}<b>${L(en, a)}</b><span>${L(den, dar)}</span></button>`).join('')}</div>`;
   h += upTonightHTML(lang);
   return h + `</div>`;
 }

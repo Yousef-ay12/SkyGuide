@@ -13,7 +13,7 @@ const PLAN = (() => {
          noStory: 'Planets have no constellation stories here. Press Next to continue.', storyFor: 'Choose a culture', of: 'of',
          doneT: 'All done', doneP: 'You have looked at everything you picked for this night. Next, add it to My night: there you group it into stops, add notes, download the PDF and guide the tour.', saveAll: 'Add to My night and build the schedule', saved: 'Saved as a new list.', again: 'Plan another night', openAG: 'Open My night',
          hintCert: 'Set from this certified dark-sky place.', hintEst: 'Estimated from the size of the city; change it if you will be somewhere darker.', hintOwn: 'Your own choice.', nextPick: 'Next: ', leave: 'You can leave the steps at any time with the tabs above; your choices are kept.'},
-    ar: {eyebrow: 'خطّط لليلتك', title: 'خطوة بخطوة', s1: 'المكان والليلة', s2: 'اختر', sci: 'العلم', sto: 'القصص', back: 'السابق', next: 'التالي', finish: 'إنهاء',
+    ar: {eyebrow: 'خطّط لليلتك', title: 'خطوة بخطوة', s1: 'المكان والليلة', s2: 'اختر', sci: 'العلوم', sto: 'القصص', back: 'السابق', next: 'التالي', finish: 'إنهاء',
          place: 'المكان', date: 'التاريخ', from: 'بداية الجولة', to: 'نهاية الجولة', sky: 'ظلمة السماء', order: 'اعرض أولًا', sciFirst: 'العلم أولًا', stoFirst: 'القصص أولًا',
          moon: 'القمر', lit: 'مضاء', up: 'فوق الأفق في أثناء جولتك', down: 'تحت الأفق في أثناء جولتك', sunset: 'الغروب',
          pickIntro: 'هذه فوق الأفق في أثناء جولتك. اختر واحدًا أو أكثر، ثم اضغط «التالي».', easy: 'سهل على الزوار', cons: 'الكوكبات', planets: 'الكواكب',

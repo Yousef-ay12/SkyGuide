@@ -19,11 +19,11 @@ const SEARCH = (() => {
   function build() {
     const out = [], add = (g, en, ar, subEn, subAr, hay, go) => out.push({g, en, ar, subEn, subAr, k: norm(en + ' ' + ar), hay: norm(hay || ''), go});
     // pages
-    [['astro', 'AstroGuide', 'المرشد الفلكي'], ['guide', 'My night', 'ليلتي'], ['plan', 'Plan a night', 'خطّط لليلتك'], ['calendar', 'Sky calendar', 'تقويم السماء'], ['quiz', 'Quiz', 'اختبر معلوماتك'], ['learn', 'For guides', 'للمرشدين']]
-      .forEach(([id, en, ar]) => add('page', en, ar, 'AstroGuide', 'المرشد الفلكي', '', () => setCulture(id)));
+    [['astro', 'Tonight', 'الليلة'], ['guide', 'My night', 'ليلتي'], ['plan', 'Plan a night', 'خطّط لليلتك'], ['calendar', 'Sky calendar', 'تقويم السماء'], ['quiz', 'Quiz', 'اختبر معلوماتك'], ['learn', 'For guides', 'للمرشدين']]
+      .forEach(([id, en, ar]) => add('page', en, ar, 'Tonight', 'الليلة', '', () => setCulture(id)));
     [['SCI', 'Science overview', 'العلم: نظرة عامة'], ['SOL', 'Solar System', 'المجموعة الشمسية'], ['STAR', 'Why stars shine', 'لماذا تضيء النجوم'], ['DSO', 'Deep sky', 'الأجرام العميقة'], ['COS', 'Cosmology', 'علم الكون']]
-      .forEach(([k, en, ar]) => add('page', en, ar, 'Science', 'العلم', '', () => open(k, 'science')));
-    CULTURES.forEach(c => add('page', c.name + ' sky', CUL_AR_SKY[c.id], 'Heritage & Culture', 'التراث والثقافة', c.id, () => open('CUL', c.id)));
+      .forEach(([k, en, ar]) => add('page', en, ar, 'Science', 'العلوم', '', () => open(k, 'science')));
+    CULTURES.forEach(c => add('page', c.name + ' sky', CUL_AR_SKY[c.id], 'Stories', 'القصص', c.id, () => open('CUL', c.id)));
     // constellations, their stars and objects, and the stories told about them
     DATA.constellations.filter(c => !c.hidden && !ARAB_SRC.has(c.key)).forEach(c => {
       const lo = DATA.lore[c.key] || {}, curs = CULTURES.filter(x => lo[x.id]);
@@ -102,7 +102,7 @@ const SEARCH = (() => {
     if (!went && back && back.focus) back.focus({preventScroll: true});
   }
   // the words change with the language, so build the list again next time
-  // jump straight to a star or deep-sky object card (used by "Tonight" on the AstroGuide page); false if it has no card
+  // jump straight to a star or deep-sky object card (used by the Tonight page); false if it has no card
   function goTo(kind, ref) {
     const key = Object.keys(DATA.sci).find(k => (DATA.sci[k].parts || []).some(p => kind === 'star' ? p.stars.some(x => x.name === ref) : (p.dsos || []).some(x => x.id === ref)));
     if (!key) return false;

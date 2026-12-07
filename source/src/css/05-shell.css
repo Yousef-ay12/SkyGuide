@@ -9,7 +9,6 @@ header.top::before { content: ''; position: absolute; inset: 0; z-index: -1; bac
 .hd-in { max-width: 1180px; margin: 0 auto; display: flex; align-items: center; gap: 12px 20px; min-height: var(--hdh); padding: calc(env(safe-area-inset-top, 0px) + 8px) max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px)); }
 .brand { margin: 0; font-size: inherit; line-height: 1; flex: none; }
 .brandbtn { font: inherit; background: none; border: 0; padding: 6px 0; color: var(--ink); cursor: pointer; display: inline-flex; align-items: baseline; gap: 8px; }
-.brandbtn .b-star { color: var(--accent); font-size: 20px; }
 .brandbtn .b-en { font-family: var(--f-display); font-size: 25px; letter-spacing: .01em; }
 .brandbtn .b-ar { font-family: var(--f-ar); font-size: 19px; color: var(--accent); }
 .brandbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
@@ -67,7 +66,6 @@ header.top::before { content: ''; position: absolute; inset: 0; z-index: -1; bac
 .hd-tightest .ntab .n-ic { display: none; }
 .hd-tightest .ntabs { gap: 2px; }
 .hd-tightest .hdtools { gap: 5px; }
-.hd-tightest .brandbtn .b-star { display: none; }
 @media (max-width: 1040px) {
   .brandbtn .b-ar { display: none; }
   .setbtn .setlbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

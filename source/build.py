@@ -45,11 +45,6 @@ def emit(name, ext, text):
 
 
 def main():
-    # backgrounds are generated (star fields, dunes, patterns)
-    css_bg = subprocess.run(['node', os.path.join(ROOT, 'tools', 'mkbg.js')], capture_output=True, check=True).stdout.decode('utf-8')
-    with open(os.path.join(ROOT, 'src', 'css', '03-backgrounds.css'), 'w', encoding='utf-8') as f:
-        f.write(css_bg)
-
     if os.path.isdir(OUT):
         shutil.rmtree(OUT)
     os.makedirs(os.path.join(OUT, 'assets'))

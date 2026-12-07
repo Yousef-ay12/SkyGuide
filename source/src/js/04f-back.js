@@ -83,7 +83,7 @@ const BACK = (() => {
   // what to call the page you came from, in the language the page is in now
   function label(f, ar) {
     const h = decodeURIComponent((f.hash || '').slice(1));
-    if (h === 'astro') return ar ? 'المرشد الفلكي' : 'AstroGuide';
+    if (h === 'astro') return ar ? 'الليلة' : 'Tonight';
     const tool = ASTRO_PAGES.find(p => p[0] === h); if (tool) return tool[ar ? 2 : 1];
     if (/^guides/.test(h)) return ar ? 'للمرشدين' : 'For guides';
     const m = h.match(/^([A-Za-z]+)-([a-z]+)/), c = m && byKey[m[1]];
@@ -91,7 +91,7 @@ const BACK = (() => {
     const con = m[1], cul = m[2], cn = id => ar ? CUL_NAME_AR[id] : cname(id), nm = ar ? c.ar : c.latin;
     if (con === 'COS') { const p = COS_PARTS.find(x => x.id === f.cos); return nm + (p ? ' · ' + (ar ? p.ar : p.en) : f.cos === 'glo' ? (ar ? ' · المسرد' : ' · Glossary') : ''); }
     if (con === 'CUL') return cn(cul);
-    if (cul === 'science') { if (con === 'SCI') return ar ? 'العلم' : 'Science'; const sp = SCI_PAGES.find(x => x[0] === con); return sp ? sp[ar ? 2 : 1] : nm; }
+    if (cul === 'science') { if (con === 'SCI') return ar ? 'العلوم' : 'Science'; const sp = SCI_PAGES.find(x => x[0] === con); return sp ? sp[ar ? 2 : 1] : nm; }
     return `${nm} · ${cn(cul)}`;
   }
   function sync() {

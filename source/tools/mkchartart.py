@@ -96,6 +96,67 @@ def fit(key, svg):
     return (lambda ra, dec: apply(m, proj(ra, dec, ra0, de0))), f'{n} stars, err {err:.2f}px'
 
 
+def line_err(key, svg, to_chart):
+    """How far the constellation's figure stars land from the corners of the chart's figure lines (median, in chart pixels)."""
+    verts = [(float(a), float(b)) for a, b in re.findall(r'([-\d.]+),([-\d.]+)', ' '.join(re.findall(r'class="ln" d="([^"]+)"', svg)))]
+    c = P['cul']['w'].get(ALIAS.get(key, key))
+    if not verts or not c: return 0
+    ds = sorted(min(math.hypot(x - v[0], y - v[1]) for v in verts) for x, y in (to_chart(S[h][1], S[h][2]) for h in {h for l in c['l'] for h in l if h in S}))
+    return ds[len(ds) // 2] if ds else 0
+
+
+def fit_lines(key, svg):
+    """For wide charts where the bright-dot match lands on the wrong patch of sky: place the chart by its figure lines, pairing
+    the line corners with the figure's own stars, then refine on every star dot."""
+    dots = [(float(x), float(y), float(r)) for x, y, r in re.findall(r'<circle class="st" cx="([-\d.]+)" cy="([-\d.]+)" r="([\d.]+)"', svg)]
+    verts = [(float(a), float(b)) for a, b in re.findall(r'([-\d.]+),([-\d.]+)', ' '.join(re.findall(r'class="ln" d="([^"]+)"', svg)))]
+    verts = list(dict.fromkeys(verts))
+    c = P['cul']['w'].get(ALIAS.get(key, key))
+    hs = sorted({h for l in c['l'] for h in l if h in S})
+    vx = sum(math.cos(math.radians(S[h][2])) * math.cos(math.radians(S[h][1])) for h in hs); vy = sum(math.cos(math.radians(S[h][2])) * math.sin(math.radians(S[h][1])) for h in hs)
+    vz = sum(math.sin(math.radians(S[h][2])) for h in hs)
+    ra0 = math.atan2(vy, vx); de0 = math.atan2(vz, math.hypot(vx, vy))
+    pl = {h: proj(S[h][1], S[h][2], ra0, de0) for h in hs}
+    def hits(m, tol=3):
+        k = 0
+        for h in hs:
+            q = apply(m, pl[h])
+            if min((v[0] - q[0]) ** 2 + (v[1] - q[1]) ** 2 for v in verts) < tol * tol: k += 1
+        return k
+    vb = sorted(verts, key=lambda v: -max((d[2] for d in dots if abs(d[0] - v[0]) < 1 and abs(d[1] - v[1]) < 1), default=0))[:10]
+    sb = sorted(hs, key=lambda h: S[h][3])[:10]
+    best = (0, None)
+    for i, a in enumerate(vb):
+        for b in vb[i + 1:]:
+            for h1 in sb:
+                for h2 in sb:
+                    if h1 == h2: continue
+                    for mir in (-1, 1):
+                        (x1, y1), (x2, y2) = pl[h1], pl[h2]
+                        u1, u2 = complex(mir * x1, y1), complex(mir * x2, y2)
+                        w1, w2 = complex(a[0], -a[1]), complex(b[0], -b[1])
+                        if abs(u2 - u1) < 1e-9: continue
+                        z = (w2 - w1) / (u2 - u1); t = w1 - z * u1
+                        if not (40 < abs(z) < 4000): continue
+                        m = (mir * z.real, -mir * z.imag, -z.imag, -z.real, t.real, -t.imag)
+                        n = hits(m)
+                        if n > best[0]: best = (n, m)
+    if not best[1]: return None, 'no line match'
+    m = best[1]
+    cat = [s for s in P['stars'] if s[3] < 5.2]
+    for tol in (4, 3, 2.5):
+        src, dst = [], []
+        for s_ in cat:
+            p_ = proj(s_[1], s_[2], ra0, de0)
+            if math.hypot(*p_) > 1.4: continue
+            q = apply(m, p_)
+            if not (-5 < q[0] < 605 and -5 < q[1] < 485): continue
+            d = min(dots, key=lambda t: (t[0] - q[0]) ** 2 + (t[1] - q[1]) ** 2)
+            if math.hypot(d[0] - q[0], d[1] - q[1]) < tol: src.append(p_); dst.append(d[:2])
+        if len(src) >= 4: m = lsq_affine(src, dst) or m
+    return (lambda ra, dec: apply(m, proj(ra, dec, ra0, de0))), f'by lines: {hits(m)}/{len(hs)} figure stars on the lines'
+
+
 def art_matrix(a, to_chart):
     from itertools import product
     src = [(p[0], p[1]) for p in a['p']]; dst = [to_chart(S[p[2]][1], S[p[2]][2]) for p in a['p']]
@@ -108,6 +169,9 @@ def main():
     for key, svg in D['charts'].items():
         to_chart, q = fit(key, svg)
         if not to_chart: report.append(f'{key}: not enough named stars ({q})'); continue
+        if line_err(key, svg, to_chart) > 5:   # the dots matched a wrong patch of sky: place it by the figure lines instead
+            t2, q2 = fit_lines(key, svg)
+            if t2 and line_err(key, svg, t2) < line_err(key, svg, to_chart): to_chart, q = t2, q2
         e = {}
         for cul in ('s', 'w'):
             c = P['cul'][cul].get(ALIAS.get(key, key)) or P['cul'][cul].get(key)

@@ -1,4 +1,4 @@
-/* ---------- Overview pages for Heritage & Culture and AstroGuide (Science has its own in 09g-science-overview.js) ---------- */
+/* ---------- Overview pages for Stories and Tonight (Science has its own in 09g-science-overview.js) ---------- */
 const plainText = s => String(s || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
 const cutText = (s, n) => s.length > n ? s.slice(0, s.lastIndexOf(' ', n) > n * 0.6 ? s.lastIndexOf(' ', n) : n) + '…' : s;
 function culHubHTML(cul, lang) {
@@ -13,10 +13,11 @@ function culHubHTML(cul, lang) {
     const best = Object.values(CAL.iau).filter(v => v.vis.month === M && keys.includes(v.key)).map(v => ({k: v.key, alt: 90 - Math.abs(pl.lat - v.vis.dec)})).sort((a, b) => b.alt - a.alt);
     if (best.length && best[0].alt > 20) feat = best[0].k; } catch (e) {}
   let h = `<div class="hub${ar ? ' rtl' : ''}"${ar ? ' dir="rtl" lang="ar"' : ''} style="--cc:var(--c-${cu.id})">`;
-  h += `<div class="hub-top"><div class="eyebrow"><span class="dot"></span>${ar ? 'التراث والثقافة' : 'Heritage & Culture'}</div><h2>${esc(sky)}</h2><p class="muted">${ar ? `كيف قرأ الناس حول العالم النجوم نفسها. ${keys.length} كوكبة لها قصص في ${CUL_AR_SKY[cu.id]}.` : `How people across the world read the same stars. ${keys.length} constellations have ${cname(cu.id)} stories.`}</p></div>`;
+  h += sevenSkiesHTML(cu.id, ar);
+  h += `<div class="hub-top"><div class="eyebrow"><span class="dot"></span>${ar ? 'القصص' : 'Stories'}</div><h2>${esc(sky)}</h2><p class="muted">${ar ? `كيف قرأ الناس حول العالم النجوم نفسها. ${keys.length} كوكبة لها قصص في ${CUL_AR_SKY[cu.id]}.` : `How people across the world read the same stars. ${keys.length} constellations have ${cname(cu.id)} stories.`}</p></div>`;
   if (feat) {
     const c = byKey[feat], s = story(feat);
-    h += `<div class="cul-feat"><div class="cf-chart chart">${DATA.charts[feat] || ''}<span class="cf-tag">${ar ? `${esc(CUL_AR_SKY[cu.id])} · في السماء هذا الشهر` : `${esc(cname(cu.id)).toUpperCase()} SKY · UP THIS MONTH`}</span></div>
+    h += `<div class="cul-feat"><div class="cf-chart chart">${DATA.charts[feat] || ''}<span class="cf-tag">${ar ? `${esc(CUL_AR_SKY[cu.id])}، في السماء هذا الشهر` : `${esc(cname(cu.id))} sky, up this month`}</span></div>
       <div class="cf-body"><div class="cf-ttl"><b>${esc(ar ? c.ar : c.latin)}</b><span lang="${ar ? 'en' : 'ar'}">${esc(ar ? c.latin : c.ar)}</span></div>${s.title ? `<p class="cf-st">${esc(s.title)}</p>` : ''}<p class="cf-seen">${esc(cutText(s.seen, 190))}</p>
       <div class="cf-acts"><button type="button" class="pbtn main" data-ocon="${feat}">${ar ? 'اقرأ القصة' : 'Read the story'}</button>${AG.btn({t: 'con', key: feat, cul: cu.id}, lang)}</div></div></div>`;
   }
@@ -59,31 +60,76 @@ function tonightMoreHTML(pl, st, Y, M, D, lang) {
 }
 function astroHubHTML(lang) {
   const ar = lang === 'ar';
-  let h = `<div class="hub ahub${ar ? ' rtl' : ''}"${ar ? ' dir="rtl" lang="ar"' : ''} style="--cc:var(--accent)">`;
-  h += `<div class="hub-top"><div class="eyebrow"><span class="dot"></span>${ar ? 'المرشد الفلكي' : 'AstroGuide'}</div><h2>${ar ? 'المرشد الفلكي' : 'AstroGuide'}${ar ? '' : ' <span class="arn2" lang="ar">المرشد الفلكي</span>'}</h2><p class="muted">${ar ? 'كل ما تحتاجه لليلة رصد: ما جمعته، والخطة، والتقويم.' : 'Everything for a night under the stars: what you gathered, the plan and the calendar.'}</p></div>`;
-  // tonight
-  let tonight = '';
-  try { calInit(); const pl = placeObj(), st = CAL.st, d = new Date(Date.now() + pl.tz * 36e5), Y = d.getUTCFullYear(), M = d.getUTCMonth(), D = d.getUTCDate();
-    const m = SKY.moon(localUTC(Y, M, D, 21, pl.tz));
-    tonight = `<div class="ah-tonight">${moonIcon(m.illum, m.waxing, pl.lat < 0, 46)}<div class="ah-tn"><b>${ar ? 'الليلة' : 'Tonight'} · ${esc(fmtD(Date.UTC(Y, M, D), lang, {weekday: 'short', day: 'numeric', month: 'short'}))}</b>
-      <span>${esc(ar ? (pl.ar || pl.en) : pl.en)} · ${ar ? 'الجولة' : 'tour'} <bdi dir="ltr">${esc(st.tourStart)}–${esc(st.tourEnd)}</bdi> · <span class="nw">${ar ? 'القمر' : 'Moon'} <bdi dir="ltr">${Math.round(m.illum * 100)}%</bdi></span></span></div>
-      <button type="button" class="pbtn" data-astro="calendar">${ar ? 'غيّر المكان' : 'Change place'}</button></div>
-      <button type="button" class="ah-psky" data-psky=""><b>${ar ? 'وجّه هاتفك إلى السماء' : 'Point at the sky'}</b><span>${ar ? 'ارفع هاتفك فيُريك النجوم والكوكبات والكواكب في ذلك الاتجاه' : 'Hold your phone up to see the stars, constellations and planets in that direction'}</span></button>${WX.box(pl, Y, M, D, 'mini')}${tonightMoreHTML(pl, st, Y, M, D, lang)}`;
-  } catch (e) {}
-  // my night
+  let h = `<div class="hub ahub tn-page${ar ? ' rtl' : ''}"${ar ? ' dir="rtl" lang="ar"' : ''} style="--cc:var(--c-cal)">`;
+  // tonight: the night at the chosen place, how high the best things climb, and My night beside it
+  try { h += tonightHTML(lang); } catch (e) {}
   const l = AG.active();
-  let mn = `<div class="ah-night"><div class="ah-nh"><span class="sect-lbl">${ar ? `ليلتي · ${l.items.length}` : `My night · ${l.items.length} ${l.items.length === 1 ? 'pick' : 'picks'}`}</span><button type="button" class="ah-link" data-astro="guide">${ar ? 'افتحها' : 'Open'}</button></div>`;
-  if (!l.items.length) mn += `<p class="muted ah-empty">${ar ? 'لم تضف شيئًا بعد. اضغط «+ ليلتي» على أي كوكبة أو قصة أو كوكب في «التراث والثقافة» و«العلم».' : 'Nothing added yet. Tap + My night on any constellation, story or planet in Heritage & Culture and Science.'}</p>`;
-  else mn += `<ul class="ah-items">${l.items.slice(0, 6).map(it => { const inf = AG.info(it, lang); if (!inf) return ''; return `<li><span class="dot" style="background:${inf.color}"></span><b>${esc(inf.title)}</b><span class="ah-type">${esc(inf.type)}</span></li>`; }).join('')}</ul>${l.items.length > 6 ? `<p class="muted ah-more">${ar ? `و${l.items.length - 6} أخرى` : `and ${l.items.length - 6} more`}</p>` : ''}`;
-  if (l.items.length) mn += `<button type="button" class="pbtn main ah-plan" data-astrosched>${ar ? 'ابنِ الجدول ←' : 'Build the schedule →'}</button>`;
-  mn += `</div>`;
-  const card = (id, cls, icon, t, d) => `<button type="button" class="ah-card ${cls}" data-astro="${id}"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${icon}</svg><b>${t}</b><span>${d}</span></button>`;
-  h += `<div class="ah-grid"><div class="ah-left">${tonight ? `<div class="ah-box">${tonight}</div>` : ''}${mn}</div><div class="ah-right">`
-    + card('plan', 'gold', '<path d="M4 18l5-6 4 3 7-9"/><circle cx="20" cy="6" r="1.4"/>', ar ? 'خطّط لليلتك' : 'Plan a night', ar ? 'اختر ما يظهر الليلة خطوة بخطوة، ثم ابنِ جدولك' : 'Pick what is up tonight, step by step, then build your schedule')
-    + card('calendar', '', '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>', ar ? 'تقويم السماء' : 'Sky calendar', ar ? 'القمر والكواكب والأحداث، شهرًا بشهر' : 'The Moon, planets and events, month by month')
-    + `<div class="ah-chips"><button type="button" class="sn" data-astro="guide" style="--cc:var(--accent)">✦ ${ar ? 'ليلتي' : 'My night'}</button><button type="button" class="sn" data-astro="quiz" style="--cc:var(--accent)">${ar ? 'اختبر معلوماتك' : 'Quiz'}</button><button type="button" class="sn" data-astro="learn" style="--cc:var(--accent)">${ar ? 'للمرشدين' : 'For guides'}</button></div>`
-    + `</div></div>`;
+  let mn = `<aside class="tn-tour"><h3>${ar ? 'ليلتي' : 'My night'}</h3><p class="muted">${ar ? (l.items.length ? `${l.items.length} مختارات` : 'لم تضف شيئًا بعد') : (l.items.length ? `${l.items.length} ${l.items.length === 1 ? 'pick' : 'picks'}` : 'Nothing added yet')}</p>`;
+  if (!l.items.length) mn += `<p class="muted ah-empty">${ar ? 'اضغط «+» بجانب أي جرم في الرسم، أو «+ ليلتي» على أي كوكبة أو قصة أو كوكب.' : 'Tap + beside anything on the chart, or + My night on any constellation, story or planet.'}</p>`;
+  else mn += `<ul class="ah-items">${l.items.slice(0, 8).map(it => { const inf = AG.info(it, lang); if (!inf) return ''; return `<li><span class="dot" style="background:${inf.color}"></span><b>${esc(inf.title)}</b><span class="ah-type">${esc(inf.type)}</span></li>`; }).join('')}</ul>${l.items.length > 8 ? `<p class="muted ah-more">${ar ? `و${l.items.length - 8} أخرى` : `and ${l.items.length - 8} more`}</p>` : ''}`;
+  mn += `<div class="tn-acts">${l.items.length ? `<button type="button" class="tn-pri" data-astrosched>${ar ? 'ابنِ الجدول' : 'Build the schedule'}</button>` : ''}<button type="button" class="tn-sec" data-astro="guide">${ar ? 'افتح ليلتي' : 'Open My night'}</button></div></aside>`;
+  const card = (id, icon, t, d) => `<button type="button" class="ah-card" data-astro="${id}"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${icon}</svg><b>${t}</b><span>${d}</span></button>`;
+  h = h.replace('<!--tour-->', mn);
+  h += `<div class="tn-more">`
+    + card('plan', '<path d="M4 18l5-6 4 3 7-9"/><circle cx="20" cy="6" r="1.4"/>', ar ? 'خطّط لليلتك' : 'Plan a night', ar ? 'اختر ما يظهر الليلة خطوة بخطوة، ثم ابنِ جدولك' : 'Pick what is up tonight, step by step, then build your schedule')
+    + card('calendar', '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>', ar ? 'تقويم السماء' : 'Sky calendar', ar ? 'القمر والكواكب والأحداث، شهرًا بشهر' : 'The Moon, planets and events, month by month')
+    + card('quiz', '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01"/>', ar ? 'اختبر معلوماتك' : 'Quiz', ar ? 'أسئلة عن السماء وقصصها وعلمها' : 'Questions on the sky, its stories and its science')
+    + card('learn', '<path d="M3 8l9-4 9 4-9 4z"/><path d="M7 10v5c0 1.5 2.2 3 5 3s5-1.5 5-3v-5"/>', ar ? 'للمرشدين' : 'For guides', ar ? 'التواصل والمعدّات والتلسكوبات وتلوث الضوء' : 'Talking to guests, equipment, telescopes and light pollution')
+    + `</div>`;
   return h + `</div>`;
+}
+const PLANET_AR = {mercury: 'عطارد', venus: 'الزهرة', mars: 'المريخ', jupiter: 'المشتري', saturn: 'زحل'};
+// the Tonight page header, chart and events, for the place chosen in the Sky calendar
+function tonightHTML(lang) {
+  const ar = lang === 'ar'; calInit();
+  const pl = placeObj(), st = CAL.st, tz = pl.tz, now = new Date(Date.now() + tz * 36e5);
+  let Y = now.getUTCFullYear(), M = now.getUTCMonth(), D = now.getUTCDate();
+  if (now.getUTCHours() < 6) { const p = new Date(Date.UTC(Y, M, D - 1)); Y = p.getUTCFullYear(); M = p.getUTCMonth(); D = p.getUTCDate(); }   // after midnight it is still last night
+  const t0 = localUTC(Y, M, D, 16, tz), N = 57, step = 15 * 6e4, T = i => t0 + i * step;
+  const hhmm = t => { const d = new Date(t + tz * 36e5); return String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0'); };
+  const alt = (ra, dec, t) => SKY.altaz(ra, dec, t, pl.lat, pl.lon).alt;
+  const sunA = [], moonA = [];
+  for (let i = 0; i < N; i++) { const s = SKY.sun(T(i)), m = SKY.moon(T(i)); sunA.push(alt(s.ra, s.dec, T(i))); moonA.push(alt(m.ra, m.dec, T(i)) - 0.125); }
+  const cross = (arr, thr, down) => { for (let i = 1; i < N; i++) { const a = arr[i - 1], b = arr[i]; if (down ? (a >= thr && b < thr) : (a < thr && b >= thr)) return T(i - 1) + step * (thr - a) / (b - a); } return null; };
+  const sunset = cross(sunA, -0.83, true), dark = cross(sunA, -18, true), darkEnd = cross(sunA, -18, false);
+  const mid = SKY.moon(dark || T(20)), illum = Math.round(mid.illum * 100);
+  const moonDark = sunA.filter((s, i) => s < -18 && moonA[i] > 5).length * 15;
+  const title = (illum < 15 || moonDark < 60) ? (ar ? 'ليلة مظلمة بلا قمر تقريبًا' : 'A dark, almost moonless night') : (illum > 85 && moonDark > 300) ? (ar ? 'ليلة قمرية مضيئة' : 'A bright moonlit night') : (ar ? 'القمر في السماء جزءًا من الليل' : 'The Moon is up for part of the night');
+  const darkH = dark && darkEnd ? (darkEnd - dark) / 36e5 : 0, num = x => Number(x).toLocaleString(ar ? 'ar-EG' : 'en-US');
+  // what to show: planets above the horizon after dark, the brightest stars, and the brightest deep-sky objects
+  const di = sunA.findIndex(s => s < -18), de = N - 1 - [...sunA].reverse().findIndex(s => s < -18);
+  const lo = di < 0 ? 8 : di, hi = di < 0 ? N - 9 : de;
+  const starKey = {}; Object.keys(DATA.sci).forEach(k => (DATA.sci[k].parts || []).forEach(p => p.stars.forEach(x => { if (!starKey[x.name]) starKey[x.name] = k; })));
+  const cands = [];
+  ['mercury', 'venus', 'mars', 'jupiter', 'saturn'].forEach(p => { const pos = i => SKY.planet(p, T(i)); cands.push({kind: 'planet', it: {t: 'planet', key: 'SOL', ref: p}, name: ar ? (PLANET_AR[p] || p) : p[0].toUpperCase() + p.slice(1), type: ar ? 'كوكب' : 'Planet', at: i => { const q = pos(i); return alt(q.ra, q.dec, T(i)); }}); });
+  Object.values(CALP.stars).filter(s => s.name && s.vmag <= 1.3 && starKey[s.name]).forEach(s => cands.push({kind: 'star', it: {t: 'star', key: starKey[s.name], ref: s.name}, name: ar ? (DATA.starAr[s.name] || s.name) : s.name, type: ar ? 'نجم' : 'Star', at: i => alt(s.ra, s.dec, T(i))}));
+  allDsos().map(({d, key}) => ({d, key, q: DSO_POS[d.id]})).filter(x => x.q && x.d.mag != null && x.d.mag <= 4.5).forEach(({d, key, q}) => cands.push({kind: 'dso', it: {t: 'dso', key, ref: d.id}, name: d.name || d.cat, type: ar ? 'جرم عميق' : 'Deep sky', at: i => alt(q[0], q[1], T(i))}));
+  cands.forEach(c => { c.alts = []; for (let i = 0; i < N; i++) c.alts.push(c.at(i)); let b = lo; for (let i = lo; i <= hi; i++) if (c.alts[i] > c.alts[b]) b = i; c.bi = b; c.best = c.alts[b]; });
+  const pick = cands.filter(c => c.best >= 35).sort((a, b) => (a.kind === 'planet' ? -1 : 0) - (b.kind === 'planet' ? -1 : 0) || b.best - a.best);
+  const objs = [...pick.filter(c => c.kind === 'planet').slice(0, 3), ...pick.filter(c => c.kind === 'star').slice(0, 3), ...pick.filter(c => c.kind === 'dso').slice(0, 2)];
+  const COL = ['#7fa9ec', '#e3c27c', '#a893e6', '#4dbfb0', '#ee9a5c', '#9cc46b', '#e8776f', '#dde6f7'];
+  objs.forEach((o, i) => { o.col = COL[i % COL.length]; });
+  // the chart, drawn at a fixed size and scaled
+  const W = 1000, Hc = 300, pl0 = 34, X = i => pl0 + (W - pl0 - 6) * i / (N - 1), Yp = a => 6 + (Hc - 32) * (1 - Math.max(a, -4) / 90);
+  let g = '';
+  for (let i = 0; i < N - 1; i++) { const s = sunA[i]; g += `<rect x="${X(i).toFixed(1)}" y="6" width="${(X(i + 1) - X(i) + .6).toFixed(1)}" height="${Hc - 32}" fill="${s > -6 ? '#26345a' : s > -12 ? '#17213e' : s > -18 ? '#0f1730' : '#080d1c'}"/>`; }
+  [0, 30, 60, 90].forEach(a => { g += `<line x1="${pl0}" x2="${W - 6}" y1="${Yp(a)}" y2="${Yp(a)}" stroke="rgba(255,255,255,.07)"/><text x="${pl0 - 6}" y="${Yp(a) + 4}" text-anchor="end">${a}°</text>`; });
+  for (let i = 8; i < N; i += 8) g += `<text x="${X(i)}" y="${Hc - 8}" text-anchor="middle">${hhmm(T(i))}</text>`;
+  g += `<polyline points="${moonA.map((a, i) => `${X(i).toFixed(1)},${Yp(a).toFixed(1)}`).join(' ')}" fill="none" stroke="#edeff5" stroke-width="1.4" stroke-dasharray="4 5" opacity=".55"/>`;
+  objs.forEach(o => { g += `<polyline points="${o.alts.map((a, i) => `${X(i).toFixed(1)},${Yp(a).toFixed(1)}`).join(' ')}" fill="none" stroke="${o.col}" stroke-width="2.6" stroke-linejoin="round"/><circle cx="${X(o.bi)}" cy="${Yp(o.best)}" r="5" fill="${o.col}"/>`; });
+  const rows = objs.map(o => `<li><span class="dot" style="background:${o.col}"></span><span class="tn-on"><b>${esc(o.name)}</b><span class="muted">${esc(o.type)} · ${ar ? 'الأفضل' : 'best'} <bdi dir="ltr">${hhmm(T(o.bi))}</bdi> · <bdi dir="ltr">${Math.round(o.best)}°</bdi></span></span>${AG.btn(o.it, lang, true)}</li>`).join('');
+  // the Moon's next phases
+  const ph = SKY.phases(Date.now(), Date.now() + 40 * 864e5).filter(p => p.k === 0 || p.k === 2).slice(0, 2);
+  const ev = ph.map(p => `<div class="tn-ev"><span>${esc(fmtD(p.t, lang, {day: 'numeric', month: 'long'}))}</span><b>${p.k === 0 ? (ar ? 'المحاق' : 'New Moon') : (ar ? 'البدر' : 'Full Moon')}</b><p class="muted">${p.k === 0 ? (ar ? 'أظلم ليالي الشهر، الأفضل للمجرات ودرب التبانة.' : 'The darkest nights of the month, best for galaxies and the Milky Way.') : (ar ? 'القمر في أشد سطوعه، وقت جميل لرصد القمر نفسه.' : 'The Moon at its brightest: a good night to look at the Moon itself.')}</p></div>`).join('');
+  return `<div class="tn-head"><div class="tn-ht"><p class="tn-eb">${esc(ar ? (pl.ar || pl.en) : pl.en)} · ${esc(fmtD(Date.UTC(Y, M, D), lang, {weekday: 'long', day: 'numeric', month: 'long'}))}</p><h2>${title}</h2>
+      <p class="tn-line">${dark && darkEnd ? (ar ? `مظلمة تمامًا من <bdi dir="ltr">${hhmm(dark)}</bdi> حتى <bdi dir="ltr">${hhmm(darkEnd)}</bdi>. القمر مضاء <bdi dir="ltr">${illum}%</bdi>.` : `Fully dark from ${hhmm(dark)} to ${hhmm(darkEnd)}. The Moon is ${illum}% lit.`) : (ar ? 'لا تحلّ ظلمة كاملة الليلة.' : 'The sky never gets fully dark tonight.')}</p>
+      <div class="tn-hb"><button type="button" class="tn-sec" data-astro="calendar">${ar ? 'غيّر المكان' : 'Change place'}</button><button type="button" class="tn-sec" data-psky="">${ar ? 'وجّه هاتفك إلى السماء' : 'Point at the sky'}</button></div></div>
+    <div class="tn-kpis"><div><span>${ar ? 'الغروب' : 'Sunset'}</span><b><bdi dir="ltr">${sunset ? hhmm(sunset) : '–'}</bdi></b></div><div><span>${ar ? 'القمر' : 'Moon'}</span><b>${moonIcon(mid.illum, mid.waxing, pl.lat < 0, 26)} <bdi dir="ltr">${illum}%</bdi></b></div><div><span>${ar ? 'سماء مظلمة' : 'Dark sky'}</span><b>${ar ? `${num(Math.round(darkH * 10) / 10)} س` : `${darkH.toFixed(1)} h`}</b></div></div></div>
+    <div class="tn-grid"><div class="tn-chart"><div class="tn-ch"><h3>${ar ? 'الارتفاع طوال الليل' : 'How high, all night'}</h3><span class="muted">${ar ? 'فوق 30° تسهل الرؤية. التظليل يبيّن الشفق، والخط المتقطع القمر.' : 'Above 30° is easy to see. Shading shows twilight; the dashed line is the Moon.'}</span></div>
+      <svg viewBox="0 0 ${W} ${Hc}" role="img" aria-label="${ar ? 'ارتفاع أفضل أجرام الليلة من الغروب إلى الفجر' : 'Height of tonight’s best objects from sunset to dawn'}"><g fill="#8c96aa" font-size="13" font-family="Readex Pro, sans-serif">${g}</g></svg>
+      <ul class="tn-objs">${rows}</ul></div><!--tour--></div>
+    ${WX.box(pl, Y, M, D, 'mini')}${ev ? `<h3 class="tn-h3">${ar ? 'قادم قريبًا' : 'Coming up'}</h3><div class="tn-evs">${ev}</div>` : ''}
+    <details class="tn-det"><summary>${ar ? 'تفاصيل الليلة: القمر وألمع النجوم والأجرام' : 'Tonight in detail: the Moon, brightest stars and objects'}</summary>${tonightMoreHTML(pl, st, Y, M, D, lang)}</details>`;
 }
 document.addEventListener('click', ev => {
   if (!ev.target.closest) return;

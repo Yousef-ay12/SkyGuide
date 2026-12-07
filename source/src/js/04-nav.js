@@ -1,11 +1,15 @@
-/* ---------- main navigation: three sections (Heritage & Culture, Science, AstroGuide), each with its own row of pages ---------- */
+/* ---------- main navigation: three sections (Stories, Science, Tonight), each with its own row of pages, and the Sky map tab ---------- */
 let lastCul = 'arab', lastAstro = 'astro', lastSciCon = 'Ori';
-const SECTIONS = [['culture', 'Heritage & Culture', 'التراث والثقافة'], ['science', 'Science', 'العلم'], ['astro', 'AstroGuide', 'المرشد الفلكي']];
+const SECTIONS = [['culture', 'Stories', 'القصص'], ['science', 'Science', 'العلوم'], ['astro', 'Tonight', 'الليلة']];
+// the icons of the concept: an open book, an orbit, the Moon, and the sky dome
 const SEC_ICON = {
-  culture: '<path d="M4 19V9a8 8 0 0 1 16 0v10"/><path d="M2 19h20"/><path d="M9 19v-5a3 3 0 0 1 6 0v5"/>',
-  science: '<circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-25 12 12)"/>',
-  astro: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>'};
-// AstroGuide's pages, and Science's special pages (the rest of Science is the constellations)
+  culture: '<path d="M4 5.5C6.5 4 9.5 4 12 5.5v14c-2.5-1.5-5.5-1.5-8 0zM20 5.5C17.5 4 14.5 4 12 5.5v14c2.5-1.5 5.5-1.5 8 0z"/>',
+  science: '<circle cx="12" cy="12" r="2.5"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-30 12 12)"/>',
+  astro: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+  sky: '<circle cx="12" cy="12" r="9"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>'};
+// the fourth tab opens the whole-sky map; it is not a section of pages
+const SKY_TAB = ['sky', 'Sky map', 'خريطة السماء'];
+// Tonight's pages, and Science's special pages (the rest of Science is the constellations)
 const ASTRO_PAGES = [['astro', 'Overview', 'نظرة عامة'], ['plan', 'Plan a night', 'خطّط لليلتك'], ['guide', 'My night', 'ليلتي'], ['calendar', 'Sky calendar', 'تقويم السماء'], ['quiz', 'Quiz', 'اختبر معلوماتك'], ['learn', 'For guides', 'للمرشدين']];
 const SCI_PAGES = [['SCI', 'Overview', 'نظرة عامة'], ['', 'Constellations', 'الكوكبات'], ['SOL', 'Solar System', 'المجموعة الشمسية'], ['STAR', 'Why stars shine', 'لماذا تضيء النجوم'], ['DSO', 'Deep sky', 'الأجرام العميقة'], ['COS', 'Cosmology', 'علم الكون']];
 const SCI_SPECIAL = new Set(SCI_PAGES.map(x => x[0]).filter(Boolean));
@@ -20,8 +24,8 @@ function goSection(sec) {
 }
 function buildNav() {
   const nav = document.getElementById('mainnav'); if (!nav) return;
-  nav.innerHTML = `<div class="ntabs">${SECTIONS.map(([id, en]) => `<button type="button" class="ntab" data-sec="${id}" aria-pressed="false" style="--sc:var(--s-${id})"><svg class="n-ic" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${SEC_ICON[id]}</svg><span class="n-t">${en}</span>${id === 'astro' ? '<span class="agbadge" id="agcount"></span>' : ''}</button>`).join('')}</div>`;
-  nav.querySelectorAll('.ntab').forEach(b => b.addEventListener('click', () => { goSection(b.dataset.sec); window.scrollTo({top: 0}); }));
+  nav.innerHTML = `<div class="ntabs">${SECTIONS.concat([SKY_TAB]).map(([id, en]) => `<button type="button" class="ntab" data-sec="${id}"${id === 'sky' ? ' data-dome=""' : ' aria-pressed="false"'} style="--sc:var(--s-${id})"><svg class="n-ic" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${SEC_ICON[id]}</svg><span class="n-t">${en}</span>${id === 'astro' ? '<span class="agbadge" id="agcount"></span>' : ''}</button>`).join('')}</div>`;
+  nav.querySelectorAll('.ntab:not([data-dome])').forEach(b => b.addEventListener('click', () => { goSection(b.dataset.sec); window.scrollTo({top: 0}); }));
   const sub = document.getElementById('subnav');
   sub.addEventListener('click', ev => {
     const b = ev.target.closest('[data-go]'); if (!b) return;
@@ -59,8 +63,8 @@ function qzPromo() {
 }
 // the page's frame (header, tabs, list) follows the chosen language too
 const CHROME = {
-  en: {screen: 'Screen', skins: ['Automatic', 'Light', 'Dark', 'Black', 'Sepia', 'Night red (for stargazing)'], bgl: 'Background', bgs: ['Plain', 'Starfield', 'Milky Way glow', 'Desert night', 'Twilight', 'Star-chart paper', 'Aurora', 'Nebula', 'Moonlit night', 'Constellation map', 'Arabian night', 'Dawn'], settings: 'Settings', tour: 'How to use', install: 'Install app', icon: 'Change icon', cons: 'Constellations', search: 'Search'},
-  ar: {screen: 'الشاشة', skins: ['تلقائي', 'فاتح', 'داكن', 'أسود', 'بنّي فاتح', 'أحمر ليلي (للرصد)'], bgl: 'الخلفية', bgs: ['بسيطة', 'سماء مرصّعة بالنجوم', 'وهج درب التبانة', 'ليل الصحراء', 'الشفق', 'ورق خريطة النجوم', 'الشفق القطبي', 'السديم', 'ليلة مقمرة', 'خريطة الكوكبات', 'ليلة عربية', 'الفجر'], settings: 'الإعدادات', tour: 'طريقة الاستخدام', install: 'ثبّت التطبيق', icon: 'غيّر الأيقونة', cons: 'الكوكبات', search: 'البحث'}};
+  en: {screen: 'Screen', skins: ['Automatic', 'Light', 'Dark', 'Black', 'Sepia', 'Night red (for stargazing)'], settings: 'Settings', tour: 'How to use', install: 'Install app', icon: 'Change icon', cons: 'Constellations', search: 'Search'},
+  ar: {screen: 'الشاشة', skins: ['تلقائي', 'فاتح', 'داكن', 'أسود', 'بنّي فاتح', 'أحمر ليلي (للرصد)'], settings: 'الإعدادات', tour: 'طريقة الاستخدام', install: 'ثبّت التطبيق', icon: 'غيّر الأيقونة', cons: 'الكوكبات', search: 'البحث'}};
 let chromeLang = null;
 // list section titles follow the page language
 function regionName(r) { return (state.lang === 'ar' && REGIONS_AR[r]) || REGIONS[r]; }
@@ -72,18 +76,16 @@ function applyChrome() {
   const sk = document.querySelector('label.skins'); if (sk && sk.firstChild && sk.firstChild.nodeType === 3) sk.firstChild.textContent = t.screen + '\n        ';
   document.querySelectorAll('#list .grp[data-r]').forEach(g => { g.textContent = regionName(g.dataset.r); });
   document.querySelectorAll('#skin option').forEach((o, i) => { if (t.skins[i]) o.textContent = t.skins[i]; });
-  const bl = document.querySelector('label[for=bgsel]'); if (bl && bl.firstChild && bl.firstChild.nodeType === 3) bl.firstChild.textContent = t.bgl + '\n        ';
-  document.querySelectorAll('#bgsel option').forEach((o, i) => { if (t.bgs[i]) o.textContent = t.bgs[i]; });
   const tb = document.getElementById('tourbtn'); if (tb) { tb.lastChild.textContent = ' ' + t.tour; }
   const ib = document.getElementById('installbtn'); if (ib) { ib.lastChild.textContent = ' ' + t.install; }
   const cb = document.getElementById('iconbtn'); if (cb) { cb.lastChild.textContent = ' ' + t.icon; }
   try { PICSAVE.label(); } catch (e) {}
-  document.querySelectorAll('.ntab').forEach(b => { const n = SECTIONS.find(x => x[0] === b.dataset.sec), tx = b.querySelector('.n-t'); if (n && tx) tx.textContent = ar ? n[2] : n[1]; });
+  document.querySelectorAll('.ntab').forEach(b => { const n = SECTIONS.concat([SKY_TAB]).find(x => x[0] === b.dataset.sec), tx = b.querySelector('.n-t'); if (n && tx) tx.textContent = ar ? n[2] : n[1]; });
   set('#setbtn .setlbl', t.settings); set('#srchbtn .setlbl', ar ? 'بحث' : 'Search'); const sbn = document.getElementById('srchbtn'); if (sbn) sbn.setAttribute('aria-label', ar ? 'ابحث في الموقع كله' : 'Search the whole site'); const hd2 = document.getElementById('setpanel'); if (hd2) { hd2.setAttribute('dir', ar ? 'rtl' : 'ltr'); hd2.classList.toggle('rtl', ar); } set('#index > summary > span:first-child', t.cons); set('.search .sect-lbl', t.search);
   const cnt = document.getElementById('count'); if (cnt && cnt.dataset[L]) cnt.textContent = cnt.dataset[L];
 }
 // On wide screens the three sections sit in the header between the logo and the tools. Fonts and the extra
-// buttons (For kids, the AstroGuide count) change the widths, so the header measures itself: if the sections
+// buttons (For kids, the Tonight count) change the widths, so the header measures itself: if the sections
 // do not fit, hide the button words, then the Arabic name, then make the section buttons smaller. Phones (sections in the bottom bar) are left alone.
 function fitHeader() {
   const hd = document.getElementById('top'), nav = document.getElementById('mainnav'); if (!hd || !nav) return;
@@ -99,7 +101,7 @@ const fitSoon = () => { if (!fitQ) fitQ = requestAnimationFrame(() => { fitQ = 0
 function watchHeader() {
   const hd = document.getElementById('top'), nav = document.getElementById('mainnav'); if (!hd || !nav) return;
   if (typeof ResizeObserver !== 'undefined') { const ro = new ResizeObserver(fitSoon); ro.observe(hd); ro.observe(nav); }
-  // For kids shown or hidden, the AstroGuide count changing, the language switching
+  // For kids shown or hidden, the Tonight count changing, the language switching
   new MutationObserver(fitSoon).observe(hd, {subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden']});
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitSoon);
   fitSoon();
@@ -113,7 +115,7 @@ function syncNav() {
   if (sec === 'culture') lastCul = state.cul; else if (sec === 'astro') lastAstro = state.cul;
   if (byKey[state.con] && !SCI_SPECIAL.has(state.con) && !byKey[state.con].hidden && !ARAB_SRC.has(state.con)) lastSciCon = state.con;
   document.documentElement.dataset.sec = sec;
-  nav.querySelectorAll('.ntab').forEach(b => { const on = b.dataset.sec === sec; b.setAttribute('aria-pressed', on); b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  nav.querySelectorAll('.ntab:not([data-dome])').forEach(b => { const on = b.dataset.sec === sec; b.setAttribute('aria-pressed', on); b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   const sub = document.getElementById('subnav'); sub.innerHTML = `<div class="sn-row">${subnavHTML(sec, ar)}</div>`; sub.dataset.sec = sec;
   sub.setAttribute('dir', ar ? 'rtl' : 'ltr');
   // keep the open tab in view in the tab row, sideways only: scrolling it into view would also move the whole page (it jumped to the top on every tap)
@@ -139,11 +141,11 @@ function buildList(filter = '') {
       const anyLore = CULTURES.some(cu => lo[cu.id]);
       const dots = !anyLore ? '' : CULTURES.map(cu => `<i class="${lo[cu.id] ? 'on' : ''}" style="--cc:var(--c-${cu.id})" title="${cu.name}${lo[cu.id] ? '' : ': no story'}"></i>`).join('');
       b.innerHTML = `<span class="nm">${esc(c.latin)}</span><span class="ar" lang="ar">${esc(c.ar)}</span><span class="gl">${esc(c.gloss)}</span><span class="ns"></span><span class="dots" aria-hidden="true">${dots}</span>`;
-      b.addEventListener('click', () => { state.con = c.key; render(); if (matchMedia('(max-width: 860px)').matches) { document.getElementById('index').open = false; document.getElementById('card').scrollIntoView({behavior: 'smooth', block: 'start'}); } });
+      b.addEventListener('click', () => { state.con = c.key; render(); document.getElementById('index').open = false; window.scrollTo({top: 0, behavior: 'smooth'}); });
       list.appendChild(b);
     });
   });
-  const note = document.createElement('p'); note.className = 'list-note'; const n = list.querySelectorAll('.item:not([data-key="QUR"]):not([data-key="POE"]):not([data-key="FIG"])').length; note.textContent = state.cul === 'science' ? (f ? `${n} matches` : (state.lang === 'ar' ? 'كل الكوكبات الـ88، ومعها درب التبانة وسحابتا ماجلان' : 'All 88 constellations, plus the Milky Way and the Magellanic Clouds')) : (f ? (state.lang === 'ar' ? `النتائج: ${n}` : `${n} matches`) : state.lang === 'ar' ? `الكوكبات التي لها قصص في ${CUL_AR_SKY[state.cul] || ''}: ${n}. كل الكوكبات الـ88 في قسم العلم.` : `${n} constellations with ${cname(state.cul)} stories. All 88 are in Science.`); list.prepend(note);
+  const note = document.createElement('p'); note.className = 'list-note'; const n = list.querySelectorAll('.item:not([data-key="QUR"]):not([data-key="POE"]):not([data-key="FIG"])').length; note.textContent = state.cul === 'science' ? (f ? `${n} matches` : (state.lang === 'ar' ? 'كل الكوكبات الـ88، ومعها درب التبانة وسحابتا ماجلان' : 'All 88 constellations, plus the Milky Way and the Magellanic Clouds')) : (f ? (state.lang === 'ar' ? `النتائج: ${n}` : `${n} matches`) : state.lang === 'ar' ? `الكوكبات التي لها قصص في ${CUL_AR_SKY[state.cul] || ''}: ${n}. كل الكوكبات الـ88 في قسم العلوم.` : `${n} constellations with ${cname(state.cul)} stories. All 88 are in Science.`); list.prepend(note);
   if (!shown) list.innerHTML = state.cul === 'science' ? `<p class="empty-search">Nothing matches that search. Try a star name such as Sirius or Betelgeuse, or an object such as Orion Nebula.</p>` : `<p class="empty-search">No ${cname(state.cul)} story matches that search. Try a star name such as Sirius, or an Arabic name such as سهيل.</p>`;
   markList();
 }

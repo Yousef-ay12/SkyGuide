@@ -24,17 +24,17 @@ DSO_EXTRA.forEach(d => { if (DSO_NAMEFIX[d.id]) d.name = DSO_NAMEFIX[d.id]; });
 DSO_EXTRA.forEach(d => { const sc = DATA.sci[d.key]; if (!sc || !sc.parts) return; const pt = sc.parts.find(p => p.abbr === d.abbr) || sc.parts[0];
   pt.dsos = pt.dsos || []; if (!pt.dsos.some(x => x.id === d.id)) pt.dsos.push({id: d.id, cat: d.cat, name: d.name, type: d.type, mag: d.mag, dist: d.dist}); });
 (() => { const i = DATA.constellations.findIndex(c => c.key === 'SOL');
-  DATA.constellations.push({key: 'DSO', latin: 'Deep-sky objects', gloss: 'nebulae, star clusters and galaxies', ar: 'الأجرام السماوية العميقة', region: 'beyond', sciOnly: true});
+  DATA.constellations.push({key: 'DSO', latin: 'Deep-sky objects', gloss: 'nebulae, star clusters and galaxies', glossAr: 'السدم والعناقيد النجمية والمجرات', ar: 'الأجرام السماوية العميقة', region: 'beyond', sciOnly: true});
   DATA.sci.DSO = {special: 'dso'};
-  DATA.constellations.splice(i + 1, 0, {key: 'STAR', latin: 'Why stars shine', gloss: 'brightness, colour and twinkling', ar: 'لماذا تضيء النجوم؟', region: 'solar', sciOnly: true});
+  DATA.constellations.splice(i + 1, 0, {key: 'STAR', latin: 'Why stars shine', gloss: 'brightness, colour and twinkling', glossAr: 'السطوع واللون والتلألؤ', ar: 'لماذا تضيء النجوم؟', region: 'solar', sciOnly: true});
   DATA.sci.STAR = {special: 'shine'};
-  DATA.constellations.push({key: 'COS', latin: 'Cosmology', gloss: 'the universe as a whole', ar: 'علم الكون', region: 'beyond', sciOnly: true});
+  DATA.constellations.push({key: 'COS', latin: 'Cosmology', gloss: 'the universe as a whole', glossAr: 'الكون كله', ar: 'علم الكون', region: 'beyond', sciOnly: true});
   DATA.sci.COS = {special: 'cos'};
-  DATA.constellations.push({key: 'SCI', latin: 'Science', gloss: 'overview', ar: 'العلم', region: 'beyond', sciOnly: true, hidden: true});
+  DATA.constellations.push({key: 'SCI', latin: 'Science', gloss: 'overview', ar: 'العلوم', region: 'beyond', sciOnly: true, hidden: true});
   DATA.sci.SCI = {special: 'hub'};
-  DATA.constellations.push({key: 'CUL', latin: 'Heritage & Culture', gloss: 'overview', ar: 'التراث والثقافة', region: 'beyond', hidden: true}); })();
+  DATA.constellations.push({key: 'CUL', latin: 'Stories', gloss: 'overview', ar: 'القصص', region: 'beyond', hidden: true}); })();
 const byKey = Object.fromEntries(DATA.constellations.map(c => [c.key, c]));
-const cname = id => id === 'astro' ? 'AstroGuide' : id === 'learn' ? 'For guides' : id === 'quiz' ? 'Quiz' : id === 'plan' ? 'Plan a night' : id === 'guide' ? 'My night' : id === 'calendar' ? 'Sky calendar' : id === 'science' ? 'Science' : CULTURES.find(c => c.id === id).name;
+const cname = id => id === 'astro' ? 'Tonight' : id === 'learn' ? 'For guides' : id === 'quiz' ? 'Quiz' : id === 'plan' ? 'Plan a night' : id === 'guide' ? 'My night' : id === 'calendar' ? 'Sky calendar' : id === 'science' ? 'Science' : CULTURES.find(c => c.id === id).name;
 let state = { con: 'Ori', cul: 'arab', lang: 'en' };
 try { const l = localStorage.getItem('osms-lang'); if (l === 'af' || l === 'en' || l === 'ar') state.lang = l; } catch (e) {}
 

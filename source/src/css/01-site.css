@@ -55,7 +55,6 @@ body { background: var(--bg); color: var(--ink); font-family: var(--f-body); fon
 h1 { font-family: var(--f-display); font-weight: 400; font-size: clamp(30px, 5vw, 46px); line-height: 1.05; margin: 0; letter-spacing: .01em; text-wrap: balance; }
 .count { font-family: var(--f-mono); font-size: 12px; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
 
-
 .layout { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 24px; align-items: start; }
 @media (max-width: 860px) { .layout { grid-template-columns: minmax(0, 1fr); } }
 
@@ -429,7 +428,6 @@ body.chrome-ar .shtab thead th, body.chrome-ar .shtab tbody th { font-family: va
   .card-head .gls { font-size: 16px; }
   .card-head .hb-row .swl { display: none; }
 }
-
 
 #agmenu { position: absolute; z-index: 50; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.18); padding: 6px; min-width: 210px; font-size: 15px; }
 #agmenu .agm-h { font-family: var(--f-mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 4px 8px; }
@@ -814,7 +812,7 @@ input[type=radio], input[type=checkbox] { accent-color: var(--accent); }
 .setbtn.kidhd[hidden] { display: none; }
 /* phones: make room in the top bar when the For kids button is showing */
 /* phone header: language, sky map, kids (when shown), search and settings all fit on one row */
-@media (max-width: 430px) { .hdtools { gap: 5px; } .setbtn { padding: 6px 8px; } .hlang button { padding: 6px 8px; } .brandbtn .b-star { display: none; } body:has(#kidhd:not([hidden])) .setbtn { padding: 6px 6px; } body:has(#kidhd:not([hidden])) .hlang button { padding: 6px 6px; } body:has(#kidhd:not([hidden])) .brandbtn .b-en { font-size: 19px; } }
+@media (max-width: 430px) { .hdtools { gap: 5px; } .setbtn { padding: 6px 8px; } .hlang button { padding: 6px 8px; } body:has(#kidhd:not([hidden])) .setbtn { padding: 6px 6px; } body:has(#kidhd:not([hidden])) .hlang button { padding: 6px 6px; } body:has(#kidhd:not([hidden])) .brandbtn .b-en { font-size: 19px; } }
 @media (max-width: 374px) { .hdtools { gap: 4px; } .setbtn { padding: 6px 6px; } .hlang button { padding: 6px 6px; } .brandbtn .b-en { font-size: 18px; } body:has(#kidhd:not([hidden])) .hdtools { gap: 3px; } body:has(#kidhd:not([hidden])) .setbtn { padding: 5px 5px; } body:has(#kidhd:not([hidden])) .hlang button { padding: 6px 5px; font-size: 13px; } body:has(#kidhd:not([hidden])) .brandbtn .b-en { font-size: 16px; } }
 /* Point at the sky (16-point-sky.js) */
 .psbtn { display: inline-flex; align-items: center; gap: 5px; font: 500 12.5px/1.2 var(--f-body); padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); background: none; cursor: pointer; }
@@ -847,9 +845,9 @@ body.psky-open { overflow: hidden; }
 .ps-go { align-self: stretch; text-align: center; font-size: 16px; padding: 10px; }
 .ps-alt { align-self: center; background: none; border: 0; color: #a9b6cf; text-decoration: underline; }
 .ps-credit { width: 100%; margin: 0 0 -4px; font-size: 10px; line-height: 1.35; color: #8a97b0; opacity: .6; text-align: end; pointer-events: none; }
-.ah-psky { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; margin: 10px 0; padding: 12px 16px 12px 48px; border-radius: 14px; border: 1px solid var(--accent); background: var(--sel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23e8b95a' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='6' y='2.5' width='12' height='19' rx='2.5'/%3E%3Cpath d='M12 7.5l1.1 2.3 2.4.3-1.8 1.6.5 2.4L12 12.9l-2.2 1.2.5-2.4-1.8-1.6 2.4-.3z'/%3E%3C/svg%3E") no-repeat 14px center; color: var(--ink); font: inherit; text-align: start; cursor: pointer; }
-.ah-psky b { font-size: 16px; } .ah-psky span { font-size: 14px; color: var(--muted); }
-[dir=rtl] .ah-psky, .ah-psky:dir(rtl) { padding: 12px 48px 12px 16px; background-position: calc(100% - 14px) center; }
+
+ 
+
 .psbtn.psmini { padding: 3px 7px; margin-inline-start: 6px; }
 .starc h4 > .psbtn, .dsos .dn .hbtns .psbtn, .plfold > summary .hbtns .psbtn { margin: 0; flex-shrink: 0; }
 .planet h3 .psbtn { margin-inline-start: 6px; vertical-align: middle; }

@@ -4,7 +4,7 @@
    Code, styling and data files have a fingerprint in their name, so the saved copy is used straight away.
    Pictures: kept after you have seen them (up to 300), so they also show offline;
    "Save pictures for offline" in Settings stores all of them in a separate store that is never trimmed. */
-const VERSION = 'fade0daf';
+const VERSION = '29d64b71';
 const CACHE = 'skyguide-' + VERSION;
 const PICS = 'skyguide-pictures-v2';   // Wikipedia and Webb photos
 const SKY = 'skyguide-sky-v1';         // sky-survey photos (take more room, so keep fewer)
@@ -12,10 +12,10 @@ const SAVED = 'skyguide-offline-pics-v2'; // pictures saved with "Save pictures 
 const MAX_PICS = 300, MAX_SKY = 40;
 const FILES = [
  "./",
- "assets/site.d943dd0d.css",
- "assets/stories.48129d25.js",
+ "assets/site.ac7e0cb4.css",
+ "assets/stories.e4e0eb2c.js",
  "assets/sky.b3f4f751.js",
- "assets/app.6cd600b6.js",
+ "assets/app.8321de19.js",
  "assets/pointsky.c0c03ef6.js",
  "manifest-arch.webmanifest",
  "manifest-astrolabe.webmanifest",
@@ -46,6 +46,7 @@ const FILES = [
  "fonts/marcellus.woff",
  "fonts/plexmono-400.woff",
  "fonts/plexmono-500.woff",
+ "fonts/readexpro.woff",
  "fonts/tiro-sanskrit.woff"
 ];
 const PIC_HOSTS = /(^|\.)(esawebb\.org|wikipedia\.org|wikimedia\.org|alasky\.cds\.unistra\.fr|archive\.stsci\.edu)$/;

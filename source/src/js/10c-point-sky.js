@@ -54,7 +54,7 @@ const PSKY = (() => {
   }
 
   // ---- state ----
-  let scratch = null, sctx = null, FONT = 'sans-serif', cen = null, cenFor = '', showDso = true, el = null, cv = null, ctx = null, W = 0, Hh = 0, dpr = 1, raf = 0;
+  let scratch = null, sctx = null, FONT = 'sans-serif', cen = null, cenFor = '', showDso = false, el = null, cv = null, ctx = null, W = 0, Hh = 0, dpr = 1, raf = 0;
   let mode = 'drag';            // 'sensor' or 'drag'
   let ori = null;               // last device orientation {a, b, g}
   let headK = null;             // offset that turns the gyroscope's alpha into a true-north one (from the compass, or from lining up)
@@ -68,7 +68,7 @@ const PSKY = (() => {
   let E, N, U, pl, tNow = 0, lastPos = 0, bodies = [], dsos = [];
   const imgs = new Map();
   let gl = null, glc = null, ui = null;   // the drawings' layer on the graphics chip (WebGL), and the parts of the view updated every frame
-  try { const s = JSON.parse(localStorage.getItem('osms-psky') || '{}'); if (typeof s.nudge === 'number') nudge = s.nudge; if (['w', 's', 'off'].includes(s.art)) artSet = s.art; if (s.lines === false) showLines = false; if (s.dso === false) showDso = false; } catch (e) {}
+  try { const s = JSON.parse(localStorage.getItem('osms-psky') || '{}'); if (typeof s.nudge === 'number') nudge = s.nudge; if (['w', 's', 'off'].includes(s.art)) artSet = s.art; if (s.lines === false) showLines = false; if (typeof s.dso === "boolean") showDso = s.dso; } catch (e) {}
   const save = () => { try { localStorage.setItem('osms-psky', JSON.stringify({nudge, art: artSet, lines: showLines, dso: showDso})); } catch (e) {} };
   const ar = () => state.lang === 'ar';
   const T = (en, a) => (ar() ? a : en);
@@ -671,5 +671,5 @@ const PSKY = (() => {
   // used by the browser tests: a star's place on screen and in the sky (_probe), set the view (_view) or a phone orientation (_ori)
   function _probe(hip) { const i = D.H.get(hip); const cam = camera(), r = cam.r, u = cam.u, f = cam.f, k = (Hh / 2) / Math.tan(fov / 2 * D2R);
     const z = E[i] * f[0] + N[i] * f[1] + U[i] * f[2]; return {x: W / 2 + k * (E[i] * r[0] + N[i] * r[1] + U[i] * r[2]) / z, y: Hh / 2 - k * (E[i] * u[0] + N[i] * u[1] + U[i] * u[2]) / z, alt: Math.asin(U[i]) * R2D, az: norm(Math.atan2(E[i], N[i]) * R2D), W, H: Hh}; }
-  return {open, close, btn, mini, coords, _probe, _view: v => { view = v; mode = 'drag'; draw(); }, _flush: () => { if (raf) { cancelAnimationFrame(raf); frame(); } }, _ori: o => { ori = o; headK = 0; mode = 'sensor'; draw(); }, _state: () => ({mode, fov, nudge, target, faint, fc: el && D ? facing(camera()) : null, fs: sm ? facing({f: sm.f}) : null})};
+  return {open, close, btn, mini, coords, data: () => load().then(() => D), _probe, _view: v => { view = v; mode = 'drag'; draw(); }, _flush: () => { if (raf) { cancelAnimationFrame(raf); frame(); } }, _ori: o => { ori = o; headK = 0; mode = 'sensor'; draw(); }, _state: () => ({mode, fov, nudge, target, faint, fc: el && D ? facing(camera()) : null, fs: sm ? facing({f: sm.f}) : null})};
 })();

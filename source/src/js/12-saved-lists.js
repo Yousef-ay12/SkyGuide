@@ -1,4 +1,4 @@
-/* ---------- AstroGuide: My night, the lists of constellations, stars, objects and planets you gather while exploring ---------- */
+/* ---------- Tonight: My night, the lists of constellations, stars, objects and planets you gather while exploring ---------- */
 const AG = (() => {
   let S = {lists: [], active: null};
   const uid = () => Math.random().toString(36).slice(2, 9);
@@ -18,7 +18,7 @@ const AG = (() => {
     if (i >= 0) { l.items.splice(i, 1); save(); return false; }
     l.items.push({...it, note: ''}); save(); return true;
   }
-  // the badge on AstroGuide counts your lists (the ones with something in them), not the things saved in them
+  // the badge on Tonight counts your lists (the ones with something in them), not the things saved in them
   function lists() { return S.lists.filter(l => l.items.length).length; }
   function updateCount() { const el = document.getElementById('agcount'), n = lists(); if (el) el.textContent = n ? String(n) : ''; }
 
@@ -46,7 +46,7 @@ const AG = (() => {
     const ar = lang === 'ar';
     if (it.t === 'con') {
       const c = byKey[it.key]; if (!c) return null;
-      const where = it.cul === 'science' ? (ar ? 'العلم' : 'Science') : CULTURES.find(x => x.id === it.cul) ? (ar ? '' : cname(it.cul) + ' sky') : '';
+      const where = it.cul === 'science' ? (ar ? 'العلوم' : 'Science') : CULTURES.find(x => x.id === it.cul) ? (ar ? '' : cname(it.cul) + ' sky') : '';
       return {title: ar ? c.ar : c.latin, sub: ar ? c.latin : c.ar, color: `var(--c-${it.cul === 'science' ? 'science' : it.cul})`, type: TYPES.con[ar ? 1 : 0] + (where ? ' · ' + where : (ar && it.cul !== 'science' ? ' · ' + (CULTURES.find(x => x.id === it.cul) || {nat: ''}).nat : ''))};
     }
     if (it.t === 'story') {
@@ -161,7 +161,7 @@ const AG = (() => {
   }
 
 
-  // ---- the full details of an item, shown inside AstroGuide ----
+  // ---- the full details of an item, shown inside Tonight ----
   function withCon(key, f) { const o = state.con; state.con = key; try { return f(); } finally { state.con = o; } }
   function chartFig(key, flip) { const ch = DATA.charts[key]; return ch ? `<figure class="chart${flip ? ' flip' : ''}">${ch}</figure>` : ''; }
   function loreHTML(key, cul, lang) {
@@ -235,13 +235,13 @@ const AG = (() => {
     return `<section class="agcmp"><h3>${ar ? 'مقارنة النجوم' : 'Star comparison'}</h3>${svg}<div class="agtw"><table class="agt"><thead><tr><th></th>${stars.map(st => `<th><span class="sw" style="--sc:${bvColour(st.s.ci, st.s.cls)}"></span> ${esc(st.s.name)}</th>`).join('')}</tr></thead><tbody>${rows.map(([lab, f]) => `<tr><th>${lab}</th>${stars.map(st => `<td>${f(st)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="vref" style="white-space:normal">${ar ? 'الرسم بمقياس واحد للنجوم والشمس.' : 'The drawing shows the stars and the Sun at one scale.'}</p></section>`;
   }
 
-  // ---- the AstroGuide page ----
+  // ---- the My night page ----
   let cmp = new Set(), renaming = false, confirmDel = false, openSet = new Set(), pasting = null;   // pasting: null, or the text in the paste box
   function guideHTML(lang) {
     const ar = lang === 'ar', l = active();
     let h = `<div class="agw${ar ? ' rtl' : ''}"${ar ? ' dir="rtl" lang="ar"' : ''}>`;
     if (SCHED.guiding()) return h + SCHED.html(l, lang) + `</div>`;   // guide mode: the stop alone
-    h += `<p class="muted" style="max-width:70ch">${ar ? 'أضف الكوكبات والنجوم والأجرام والكواكب بزر «+ ليلتي» في أي صفحة من «التراث والثقافة» و«العلم»، فتجتمع هنا. اجعل لكل جولة قائمة، وأضف ملاحظاتك، ثم ابنِ جدولها في «الجدول» وقُد الجولة بـ«وضع المرشد».' : 'Add constellations, stars, deep-sky objects and planets with the + My night button on any page in Heritage & Culture and Science. They gather here. Keep a list for each tour, add your notes, then build its schedule under Schedule and lead the tour in Guide mode.'}</p>`;
+    h += `<p class="muted" style="max-width:70ch">${ar ? 'أضف الكوكبات والنجوم والأجرام والكواكب بزر «+ ليلتي» في أي صفحة من «القصص» و«العلوم»، فتجتمع هنا. اجعل لكل جولة قائمة، وأضف ملاحظاتك، ثم ابنِ جدولها في «الجدول» وقُد الجولة بـ«وضع المرشد».' : 'Add constellations, stars, deep-sky objects and planets with the + My night button on any page in Stories and Science. They gather here. Keep a list for each tour, add your notes, then build its schedule under Schedule and lead the tour in Guide mode.'}</p>`;
     h += `<div class="aglists" role="tablist">${S.lists.map(x => `<button type="button" role="tab" class="aglist" data-al="${x.id}" aria-selected="${x.id === l.id}">${esc(listName(x, ar))} <span class="n">${x.items.length}</span></button>`).join('')}<button type="button" class="aglist add" data-anew="1">+ ${ar ? 'قائمة جديدة' : 'New list'}</button></div>`;
     h += SCHED.tabs(l, lang);
     if (SCHED.on()) return h + SCHED.html(l, lang) + `</div>`;

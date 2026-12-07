@@ -157,8 +157,6 @@ function kidHd() {
   // change only what differs: the watcher below would otherwise fire again on its own edits
   if (b.hidden !== hide) b.hidden = hide;
   if (b.getAttribute('aria-pressed') !== String(KIDS)) b.setAttribute('aria-pressed', KIDS);
-  const sk = document.getElementById('skyhd'), sl = ar ? 'خريطة السماء' : 'Sky map';   // the sky map button beside it follows the language too
-  if (sk && sk.querySelector('.setlbl').textContent !== sl) { sk.querySelector('.setlbl').textContent = sl; sk.setAttribute('aria-label', sl); sk.title = ar ? 'خريطة السماء: وجّه هاتفك إلى السماء' : 'Sky map: point your phone at the sky'; }
   if (t.textContent !== lbl) { t.textContent = lbl; b.setAttribute('aria-label', ar ? 'نسخة الأطفال' : 'For kids'); b.title = ar ? 'نسخة مبسّطة للأطفال' : 'Simpler version for kids'; }
 }
 new MutationObserver(kidHd).observe(document.body, {childList: true, subtree: true});

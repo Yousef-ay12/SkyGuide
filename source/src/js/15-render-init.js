@@ -1,5 +1,7 @@
 function render() {
-  document.documentElement.lang = state.lang;   // so screen readers read the page in the language it is in
+  document.documentElement.lang = state.lang;
+  document.getElementById('card').classList.remove('conpage');
+  document.getElementById('card').classList.toggle('tpage', ['plan', 'learn', 'quiz', 'guide', 'calendar'].includes(state.cul) || (state.cul === 'science' && SCI_SPECIAL.has(state.con) && state.con !== 'SCI'));   // so screen readers read the page in the language it is in
   writeHash();
   setTimeout(() => BACK.sync(), 0);
   { const fp = document.getElementById('feedback'); if (fp && !fp.hidden) fbRender(); }
@@ -34,8 +36,9 @@ function render() {
   const card = document.getElementById('card');
   card.style.setProperty('--cc', `var(--c-${state.cul})`);
   card.style.animation = 'none'; void card.offsetWidth; card.style.animation = '';
-  let h = `<div class="card-head"><div><div class="eyebrow"><span class="dot"></span>${state.cul === 'science' ? (state.lang === 'ar' ? 'العلم' : 'Science') : state.lang === 'ar' ? CUL_AR_SKY[state.cul] : cname(state.cul) + ' sky'}</div><h2>${esc(c.latin)}</h2><div class="gls"${state.lang === 'ar' && c.glossAr ? ' lang="ar" dir="rtl" style="font-family:var(--f-ar)"' : ''}>${esc(state.lang === 'ar' && c.glossAr ? c.glossAr : c.gloss)}</div></div><div><div class="arn" lang="ar">${esc(c.ar)}</div>${!ARAB_SRC.has(state.con) ? `<div class="hb-row">${AG.btn({t: 'con', key: state.con, cul: state.cul}, state.lang)}${(() => { const k = swConName(state.con); return k ? swBtn(k.name, k.fov, state.lang === 'ar' ? 'ar' : 'en') + PSKY.btn(state.con, state.lang === 'ar' ? 'ar' : 'en') : ''; })()}${SHARE.btn(state.con + '-' + state.cul, state.cul === 'science' ? c.latin : (state.lang === 'ar' ? c.ar + ' · ' + CUL_AR_SKY[state.cul] : c.latin + ' · ' + cname(state.cul) + ' sky'), state.lang)}</div>` : ''}</div></div>`;
-  h = AG.navBar(state.lang === 'af' ? 'en' : state.lang) + h;
+  let h = `<div class="card-head"><div><div class="eyebrow"><span class="dot"></span>${state.cul === 'science' ? (state.lang === 'ar' ? 'العلوم' : 'Science') : state.lang === 'ar' ? CUL_AR_SKY[state.cul] : cname(state.cul) + ' sky'}</div><h2${state.lang === 'ar' ? ' lang="ar"' : ''}>${esc(state.lang === 'ar' ? c.ar : c.latin)}</h2><div class="gls"${state.lang === 'ar' && c.glossAr ? ' lang="ar" dir="rtl" style="font-family:var(--f-ar)"' : ''}>${esc(state.lang === 'ar' && c.glossAr ? c.glossAr : c.gloss)}</div></div><div><div class="arn"${state.lang === 'ar' ? ' lang="en" dir="ltr"' : ' lang="ar"'}>${esc(state.lang === 'ar' ? c.latin : c.ar)}</div>${!ARAB_SRC.has(state.con) ? `<div class="hb-row">${AG.btn({t: 'con', key: state.con, cul: state.cul}, state.lang)}${(() => { const k = swConName(state.con); return k ? swBtn(k.name, k.fov, state.lang === 'ar' ? 'ar' : 'en') + PSKY.btn(state.con, state.lang === 'ar' ? 'ar' : 'en') : ''; })()}${SHARE.btn(state.con + '-' + state.cul, state.cul === 'science' ? c.latin : (state.lang === 'ar' ? c.ar + ' · ' + CUL_AR_SKY[state.cul] : c.latin + ' · ' + cname(state.cul) + ' sky'), state.lang)}</div>` : ''}</div></div>`;
+  const navb = AG.navBar(state.lang === 'af' ? 'en' : state.lang);
+  h = navb + h;
   const L = state.lang;
   const chart = DATA.charts[state.con];
   const pos = state.cul === 'science' ? null : (POS.pos[state.con] || {})[state.cul];
@@ -47,8 +50,9 @@ function render() {
       ar: flip ? `مقلوبة كما كانت تُرى من ${POS.cult[state.cul].place_ar}: كان الناس هناك ينظرون نحو الشمال ليروها، فتبدو مقلوبة مقارنة بخرائط النجوم الشمالية.` : 'خريطة من مواقع النجوم الحقيقية، كما تُرى عند النظر نحو الجنوب والأفق في الأسفل. الخطوط تُظهر شكل الكوكبة الحديث.',
       af: flip ? `Gedraai soos dit van ${POS.cult[state.cul].place_af} af gelyk het: mense daar moes noord kyk om dit te sien, so dit lyk onderstebo in vergelyking met 'n noordelike sterrekaart.` : "Sterrekaart volgens werklike sterposisies, soos gesien as jy suid kyk met die horison onder. Die lyne wys die moderne vorm van die sterrebeeld."
     }[vlang];
-    h += `<figure class="chart${flip ? ' flip' : ''}">${chartArt(state.con, chart, state.cul)}${chartArtBtns(state.con, state.cul, vlang)}<figcaption${vlang === 'ar' ? ' dir="rtl" lang="ar" class="rtl"' : ''}>${esc(cap)}</figcaption></figure>`;
+    h = navb + `<section class="con-hero">` + h.slice(navb.length) + `<figure class="chart${flip ? ' flip' : ''}">${chartArt(state.con, chart, state.cul)}${chartArtBtns(state.con, state.cul, vlang)}<figcaption${vlang === 'ar' ? ' dir="rtl" lang="ar" class="rtl"' : ''}>${esc(cap)}</figcaption></figure></section>`;
   }
+  h += conFacts(state.con, L === 'ar') + conTabs(state.con, L === 'ar') + '<!--body-->';
   if (pos) h += skyPanel(pos, vlang, c);
   // the in-card language switch: only on South African pages that have Afrikaans, which the top EN / عربي switch does not offer
   const langBtns = (opts, act = L) => opts.length < 3 ? '' : `<div class="langs" role="group" aria-label="Language">${opts.map(([id, lbl]) => `<button type="button" data-lang="${id}" aria-pressed="${act === id}"${id === 'ar' ? ' lang="ar"' : ''}>${lbl}</button>`).join('')}</div>`;
@@ -56,8 +60,7 @@ function render() {
     const ar = L === 'ar';
     h += kidBtn();
     h += sciHTML(state.con, ar ? 'ar' : 'en');
-    const others = CULTURES.filter(cu => (DATA.lore[state.con] || {})[cu.id]);
-    if (others.length) h += `<div class="none-box" style="margin-top:22px"><span class="sect-lbl">${ar ? 'قصص هذه النجوم' : 'Stories about these stars'}</span><div class="links">${others.map(cu => `<button type="button" data-cul="${cu.id}" style="--cc:var(--c-${cu.id})"><span class="dot"></span>${culLbl(cu)}</button>`).join('')}</div></div>`;
+
   } else if (e && e.quranGroups) {
     const ar = L === 'ar';
     h += ar ? `<p class="rtl" lang="ar" dir="rtl" style="max-width:68ch;margin:0 0 6px">آيات من القرآن الكريم تتعلّق بالفلك: البروج والشمس والقمر ومنازله والكواكب والنجوم وأفلاكها، مرتّبة بحسب الموضوع. النص برواية حفص (نسخة تنزيل)، مع تعليقات موجزة من كتب التفسير.</p><div class="qbox rtl" dir="rtl" lang="ar">`
@@ -90,8 +93,7 @@ function render() {
       h += poemFold(e.poem, lang === 'ar') + poemMeaning(state.con, lang === 'ar');
     } else if (e.poem) h += poemHTML(e.poem);
     if (state.cul === 'arab') h += figConLinks(state.con, lang === 'ar') + poeConLinks(state.con, lang === 'ar');
-    const others = CULTURES.filter(cu => cu.id !== state.cul && (DATA.lore[state.con] || {})[cu.id]);
-    h += `<div class="none-box" style="margin-top:22px"><span class="sect-lbl">${state.lang === 'ar' ? 'النجوم نفسها في ثقافات أخرى' : 'The same stars, other cultures'}</span><div class="links">${others.map(cu => `<button type="button" data-cul="${cu.id}" style="--cc:var(--c-${cu.id})"><span class="dot"></span>${culLbl(cu)}</button>`).join('')}${DATA.sci[state.con] ? `<button type="button" data-cul="science" style="--cc:var(--c-science)"><span class="dot"></span>${state.lang === 'ar' ? 'علم هذه النجوم' : 'The science of these stars'}</button>` : ''}</div></div>`;
+
   } else if (ARAB_SRC.has(state.con)) {
     const qur = state.con === 'QUR';
     h += `<div class="none-box"><p>${state.lang === 'ar' ? (qur ? 'يجمع هذا القسم آيات القرآن الكريم عن السماء، وهو ضمن سماء العرب.' : 'يجمع هذا القسم أشعار العرب في السماء وأنواءهم، وهو ضمن سماء العرب.') : (qur ? 'This section collects verses of the Quran about the sky. It belongs to the Arab sky.' : 'This section collects Arabic poems about the sky and the Arab star calendar. It belongs to the Arab sky.')}</p><div class="links"><button type="button" data-cul="arab" style="--cc:var(--c-arab)"><span class="dot"></span>${state.lang === 'ar' ? 'افتحه في سماء العرب' : 'Open it in the Arab sky'}</button></div></div>`;
@@ -103,6 +105,8 @@ function render() {
     if (others.length || sciBtn) h += `<span class="sect-lbl" style="margin-top:16px">${others.length ? (state.lang === 'ar' ? `قصص ${esc(c.ar)} عند` : `Stories for ${esc(c.latin)} from`) : (state.lang === 'ar' ? 'لا توجد لهذه الكوكبة قصة في أي ثقافة هنا، لكن يمكنك قراءة علمها' : 'No culture here has a story for this constellation, but you can read its science')}</span><div class="links">${others.map(cu => `<button type="button" data-cul="${cu.id}" style="--cc:var(--c-${cu.id})"><span class="dot"></span>${culLbl(cu)}</button>`).join('')}${sciBtn}</div>`;
     h += `<span class="sect-lbl" style="margin-top:18px">${state.lang === 'ar' ? `كوكبات لها قصص في ${CUL_AR_SKY[state.cul] || ''}` : `${cname(state.cul)} stories exist for`}</span><div class="links">${withCul.map(x => `<button type="button" data-con="${x.key}" style="--cc:var(--c-${state.cul})"><span class="dot"></span>${esc(state.lang === 'ar' ? x.ar : x.latin)}</button>`).join('')}</div></div>`;
   }
+  card.classList.toggle('conpage', !!chart);
+  h = h.replace('<!--body-->', '<div class="con-body">') + (h.includes('<!--body-->') ? '</div>' : '');
   card.innerHTML = h;
   fitEyebrow(card);
   card.querySelectorAll('[data-cul]').forEach(b => b.addEventListener('click', () => setCulture(b.dataset.cul)));
@@ -119,12 +123,9 @@ function init() {
   // the dark night-sky look is the default; anyone who picked a screen colour keeps it
   let sk = 'dark'; try { const v = localStorage.getItem('osms-skin'); if (v !== null) sk = v; } catch (e) {}
   applySkin(sk); const sel = document.getElementById('skin'); sel.value = sk;
-  const skLbl = document.querySelector('label[for=skin]'), syncSk = () => { skLbl.hidden = !!document.documentElement.getAttribute('data-bg') && sel.value !== 'red'; };
-  sel.addEventListener('change', () => { applySkin(sel.value); try { localStorage.setItem('osms-skin', sel.value); } catch (e) {} syncSk(); });
-  let bg = ''; try { bg = localStorage.getItem('osms-bg') || ''; } catch (e) {}
-  const bgs = document.getElementById('bgsel'), applyBg = v => { if (v) document.documentElement.setAttribute('data-bg', v); else document.documentElement.removeAttribute('data-bg'); };
-  if (![...bgs.options].some(o => o.value === bg)) bg = ''; applyBg(bg); bgs.value = bg; syncSk();
-  bgs.addEventListener('change', () => { applyBg(bgs.value); try { localStorage.setItem('osms-bg', bgs.value); } catch (e) {} syncSk(); });
+  sel.addEventListener('change', () => { applySkin(sel.value); try { localStorage.setItem('osms-skin', sel.value); } catch (e) {} });
+  // the background pictures were retired with the new design: forget an old choice
+  try { localStorage.removeItem('osms-bg'); } catch (e) {}
   // no link to a page: open where this person left off last time
   const hadHash = location.hash.length > 1;
   if (!hadHash) { try { const l = localStorage.getItem('osms-last'); if (l && l[0] === '#') history.replaceState(null, '', l); } catch (e) {} }
@@ -137,7 +138,7 @@ function init() {
   const total = Object.values(DATA.lore).reduce((n, v) => n + Object.keys(v).length, 0);
   const cnt = document.getElementById('count'); cnt.dataset.en = `88 constellations · ${CULTURES.length} cultures · ${total} stories · science`; cnt.dataset.ar = `88 كوكبة · ${CULTURES.length} ثقافات · ${total} قصة · علوم`; cnt.textContent = cnt.dataset[state.lang === 'ar' ? 'ar' : 'en']; chromeLang = null; applyChrome();
   document.getElementById('q').addEventListener('input', ev => buildList(ev.target.value));
-  if (matchMedia('(max-width: 860px)').matches) document.getElementById('index').open = false;
+  document.getElementById('index').open = false;   // the constellation list opens from its bar
   window.addEventListener('hashchange', () => { if (BACK.popped()) return; if (AG.importFromHash()) { render(); return; } if (readHash()) { if (!hasLore(state.con, state.cul)) state.con = firstFor(state.cul); buildList(document.getElementById('q').value); render(); } });
   render();
   WELCOME.first(hadHash);
