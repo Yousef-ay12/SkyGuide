@@ -3,7 +3,8 @@ const SCI_HUB = [
   ['', 'Stars and constellations', 'النجوم والكوكبات', 'All 88 constellations: their stars, distances and objects', 'الكوكبات الثماني والثمانون كلها: نجومها ومسافاتها وأجرامها', '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>', '#f4d58d'],
   ['SOL', 'Solar System', 'المجموعة الشمسية', 'The Sun, the planets and their main moons', 'الشمس والكواكب وأقمارها الرئيسة', '<circle cx="12" cy="12" r="5"/><ellipse cx="12" cy="12" rx="10" ry="3" transform="rotate(-15 12 12)"/>', '#e8a35a'],
   ['DSO', 'Deep sky', 'الأجرام العميقة', '232 nebulae, star clusters and galaxies', '232 سديمًا وعنقودًا ومجرة', '<ellipse cx="12" cy="12" rx="9" ry="4.5" transform="rotate(-20 12 12)"/><circle cx="12" cy="12" r="1.6"/>', '#c7a2f0'],
-  ['STAR', 'Why stars shine', 'لماذا تضيء النجوم', 'Brightness, colour and twinkling', 'السطوع واللون والتلألؤ', '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>', '#f0c46a']
+  ['STAR', 'Why stars shine', 'لماذا تضيء النجوم', 'Brightness, colour and twinkling', 'السطوع واللون والتلألؤ', '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>', '#f0c46a'],
+  ['BRT', 'Brightest stars', 'ألمع النجوم', 'Filter the brightest stars, and see their colours and power', 'صفِّ ألمع النجوم، وشاهد ألوانها وقوتها', '<circle cx="12" cy="12" r="2.5"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>', 'var(--c-science)'],
 ];
 function sciHubHTML(lang) {
   const ar = lang === 'ar', L = (en, a) => ar ? a : en;

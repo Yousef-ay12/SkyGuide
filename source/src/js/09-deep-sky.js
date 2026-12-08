@@ -150,6 +150,7 @@ function partHTML(p, lang, many) {
   if (many) h += `<h3>${esc(ar ? p.ar : p.name)}</h3>`;
   h += `<p class="sci-intro">${ar ? `تغطي ${nf(p.area)} درجة مربعة من السماء، فهي في المرتبة ${p.rank} حجمًا بين الكوكبات الـ88${p.rank === 1 ? '، أي أكبرها' : p.rank === 88 ? '، أي أصغرها' : ''}.` : `Covers ${nf(p.area)} square degrees of sky, making it number ${p.rank} in size of the 88 constellations${p.rank === 1 ? ': the largest of all' : p.rank === 88 ? ': the smallest of all' : ''}.`}</p>`;
   h += `<div class="vis"><span class="sect-lbl">${t.see}</span><p>${esc(visTxt(p.vis, lang))}</p></div>`;
+  h += figsHTML(p, lang);
   h += moonHTML(p.vis, lang, ['Ari','Tau','Gem','Cnc','Leo','Vir','Lib','Sco','Oph','Sgr','Cap','Aqr','Psc'].includes(p.abbr));
   { const all = p.stars.concat(p.extraHosts);
     h += `<details class="dsofold starfold"><summary><span class="pd-ar" aria-hidden="true">▸</span><span class="df-t">${t.stars} <span class="dn-n">· ${all.length}</span></span><span class="df-h" data-o="${ar ? 'اضغط لعرضها' : 'Tap to show'}" data-c="${ar ? 'اضغط لطيّها' : 'Tap to fold'}"></span></summary><div class="sf-in"><div class="muted sf-intro">${ar ? 'الأدوات المذكورة هي أصغر ما يكفي من موقع مظلم بعيد عن أضواء المدن، أما داخل المدينة فتحتاج أداة أكبر.' : 'The instrument shown is the smallest that will do from a dark site away from city lights; inside a city you need something bigger.'} <details class="sf-more"><summary>${ar ? 'كيف تُحسب أوقات الرحلات؟' : 'How are the trip times worked out?'}</summary>${ar ? 'لكل نجم: كم يستغرق الوصول إليه بسرعة الضوء؛ وعلى متن مسبار «باركر الشمسي» (نحو 690 ألف كم في الساعة، أسرع مركبة صنعها الإنسان)؛ وعلى متن «فوياجر 1» (17 كم في الثانية، أسرع مسبار يغادر المجموعة الشمسية الآن)؛ وبطائرة ركاب (900 كم/س)؛ وبسيارة تسير 100 كم في الساعة بلا توقف؛ ومشيًا بسرعة 5 كم/س دون راحة.' : 'For each star: how long a trip there would take at the speed of light; on the Parker Solar Probe (about 690,000 km/h, the fastest spacecraft ever built); on Voyager 1 (17 km a second, the fastest probe now leaving the Solar System); by passenger jet (900 km/h); by car non-stop at 100 km/h; and walking at 5 km/h without a break.'}</details></div><div class="stars">${all.map(s => starCard(s, lang)).join('')}</div></div></details>`; }
@@ -498,6 +499,7 @@ function sciHTML(key, lang) {
   else if (sc.special === 'dso') h += dsoSectionHTML(lang);
   else if (sc.special === 'shine') h += shineHTML(lang);
   else if (sc.special === 'cos') h += cosHTML(lang);
+  else if (sc.special === 'bright') h += BRIGHT.html(lang);
   else if (sc.special) {
     h += factTable(sc.facts, ar) + `<ul class="facts">${(ar ? sc.ar : sc.en).map(f => `<li>${esc(f)}</li>`).join('')}</ul>`;
     if (sc.dsos) h += dsoFold(T[lang].dso.split(' في ')[0].replace(' in this constellation', ''), sc.dsos, lang);
@@ -507,3 +509,73 @@ function sciHTML(key, lang) {
 }
 
 
+
+/* ---------- Two charts for each constellation: how far its stars really are, and how high it stands each month ---------- */
+// the stars of a figure on one line, by distance from Earth; labels are stacked above and below so none overlap
+const FDL = (() => {
+  let ro = null;
+  function draw(host) {
+    let st; try { st = JSON.parse(host.dataset.fdl); } catch (e) { return; }
+    const ar = state.lang === 'ar', W = Math.max(260, host.clientWidth), pad = 14, mx = st[st.length - 1][1];
+    const step = [100, 200, 250, 500, 1000, 2000, 2500, 5000, 10000].find(v => mx / v <= 5) || 20000, top = Math.ceil(mx / step) * step;
+    const X = d => { const f = pad + d / top * (W - 2 * pad); return ar ? W - f : f; };
+    // labels go in a row above and a row below the line, alternating, spread sideways so none overlap and no leader lines cross; a crowded side gets a second row
+    const item = ([n, d]) => ({n, d, cx: X(d), w: Math.max(n.length * 7.2, String(d).length * 7 + 18) + 8});
+    const all = st.map(item).sort((a, b) => a.cx - b.cx), rows = {};
+    all.forEach((it, k) => { it.ln = k % 2 ? 1 : -1; });
+    for (const sd of [-1, 1]) { const its = all.filter(it => it.ln === sd); if (its.reduce((t, it) => t + it.w + 6, 0) > W) its.forEach((it, k) => { if (k % 2) it.ln = sd * 2; }); }
+    for (const it of all) (rows[it.ln] = rows[it.ln] || []).push(it);
+    for (const r of Object.values(rows)) {
+      r.sort((a, b) => a.cx - b.cx); let prev = -1e9;
+      for (const it of r) { it.x0 = Math.max(it.cx - it.w / 2, prev + 6, 0); prev = it.x0 + it.w; }
+      let next = W; for (let k = r.length - 1; k >= 0; k--) { const it = r[k]; if (it.x0 + it.w > next) it.x0 = next - it.w; next = it.x0 - 6; }
+      for (const it of r) it.tx = it.x0 + it.w / 2;
+    }
+    const place = all;
+    const up = Math.max(1, ...place.map(p => -Math.min(0, p.ln))), dn = Math.max(0, ...place.map(p => Math.max(0, p.ln))), LH = 44, ay = 16 + up * LH, H = ay + dn * LH + 40;
+    let o = `<line class="fl-ax" x1="${X(0)}" x2="${X(top)}" y1="${ay}" y2="${ay}"/>`;
+    for (let v = 0; v <= top; v += step) o += `<line class="fl-tk" x1="${X(v)}" x2="${X(v)}" y1="${ay - 4}" y2="${ay + 4}"/>`;
+    o += `<text class="fl-e" x="${X(0)}" y="${H - 8}" text-anchor="${ar ? 'end' : 'start'}">${ar ? 'الأرض' : 'Earth'}</text><text class="fl-e" x="${X(top)}" y="${H - 8}" text-anchor="${ar ? 'start' : 'end'}">${nf(top)} ${ar ? 'سنة ضوئية' : 'light years'}</text>`;
+    o += `<circle class="fl-earth" cx="${X(0)}" cy="${ay}" r="4"/>`;
+    for (const p of place) {
+      const ly = p.ln < 0 ? ay + p.ln * LH + 10 : ay + (p.ln - 1) * LH + 30, end = p.ln < 0 ? ly + 19 : ly - 14;
+      o += `<line class="fl-ld" x1="${p.cx.toFixed(1)}" y1="${ay + (p.ln < 0 ? -6 : 6)}" x2="${p.tx.toFixed(1)}" y2="${end}"/>`;
+      o += `<text class="fl-n" x="${p.tx.toFixed(1)}" y="${ly}" text-anchor="middle">${esc(p.n)}</text><text class="fl-v" x="${p.tx.toFixed(1)}" y="${ly + 14}" text-anchor="middle">${nf(p.d)}</text>`;
+    }
+    for (const p of place) o += `<circle cx="${p.cx.toFixed(1)}" cy="${ay}" r="5.5" fill="${st.find(q => q[0] === p.n)[2]}" class="fl-s"/>`;
+    host.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true" style="direction:ltr">${o}</svg>`;
+  }
+  function mount() {
+    const hs = document.querySelectorAll('[data-fdl]'); hs.forEach(draw);
+    if (ro) ro.disconnect(); ro = new ResizeObserver(es => es.forEach(e => draw(e.target))); hs.forEach(h => ro.observe(h));
+  }
+  return {mount};
+})();
+function figsHTML(p, lang) {
+  const ar = lang === 'ar', out = []; setTimeout(FDL.mount, 0);
+  const st = (p.stars || []).filter(s => s.dist > 0).slice(0, 8).sort((a, b) => a.dist - b.dist);
+  if (st.length >= 3) {
+    const near = st[0], far = st[st.length - 1], x = far.dist / near.dist;
+    const sn = x => (ar && DATA.starAr && DATA.starAr[x.name] ? DATA.starAr[x.name].split(' أو ')[0] : x.name);
+    const note = ar ? `الشكل خدعة منظور: ${esc(sn(far))} أبعد من ${esc(sn(near))} بنحو ${nf(Math.round(x))} مرة.` : `The figure is a trick of perspective: ${esc(far.name)} is about ${nf(Math.round(x))} times farther away than ${esc(near.name)}.`;
+    out.push(`<figure class="fg-dist"><figcaption><span class="sect-lbl">${ar ? 'بُعد النجوم الحقيقي' : 'How far away the stars really are'}</span><span class="fg-u">${ar ? 'بالسنوات الضوئية' : 'light years from Earth'}</span></figcaption>
+      <div class="fd-line" data-fdl="${esc(JSON.stringify(st.map(s => [sn(s), Math.round(s.dist), bvColour(s.ci, s.cls)])))}"></div>
+      <ol class="fd-sr">${st.map(s => `<li>${esc(sn(s))}: ${nf(Math.round(s.dist))}</li>`).join('')}</ol>
+      ${x >= 1.8 ? `<p class="fg-note">${note}</p>` : ''}</figure>`);
+  }
+  if (p.vis && typeof p.vis.month === 'number') {
+    const R = Math.PI / 180, Y = new Date().getUTCFullYear();
+    const lst = (ms, lon) => ((280.46061837 + 360.98564736629 * (ms / 864e5 + 2440587.5 - 2451545) + lon) % 360 + 360) % 360;
+    const ra = lst(Date.UTC(Y, p.vis.month, 15, 21), 0), dec = p.vis.dec;
+    const alt = (P, m) => { const ms = Date.UTC(Y, m, 15, 21) - P.tz * 36e5, h = (lst(ms, P.lon) - ra) * R; return Math.asin(Math.sin(dec * R) * Math.sin(P.lat * R) + Math.cos(dec * R) * Math.cos(P.lat * R) * Math.cos(h)) / R; };
+    let P1; try { P1 = placeObj(); } catch (e) { P1 = null; }
+    if (P1) {
+      const other = (CALD.places || []).find(x => x.en === (P1.lat < 0 ? 'Riyadh' : 'Johannesburg'));
+      const rows = [P1, other].filter(Boolean).map(P => { const a = Array.from({length: 12}, (_, m) => alt(P, m));
+        return `<div class="fw-row"><span class="fw-p">${esc(ar ? (P.ar || P.en) : P.en)}</span><div class="fw-bars">${a.map((v, m) => `<span title="${Math.round(v)}°"><i style="height:${Math.max(0, v / 90 * 100).toFixed(0)}%;opacity:${(0.35 + 0.65 * Math.max(0, v) / 90).toFixed(2)}"></i></span>`).join('')}</div></div>`; }).join('');
+      const months = [0, 3, 6, 9].map(m => `<span>${esc(fmtD(Date.UTC(Y, m, 15), lang, {month: ar ? 'long' : 'short'}))}</span>`).join('');
+      out.push(`<figure class="fg-when"><figcaption><span class="sect-lbl">${ar ? 'متى تنظر إليها' : 'When to look'}</span><span class="fg-u">${ar ? 'ارتفاعها في التاسعة مساءً، منتصف كل شهر' : 'Height at 9 pm, mid-month'}</span></figcaption>${rows}<div class="fw-m">${months}</div></figure>`);
+    }
+  }
+  return out.length ? `<div class="sci-figs">${out.join('')}</div>` : '';
+}

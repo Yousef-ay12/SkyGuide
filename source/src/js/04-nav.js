@@ -11,7 +11,7 @@ const SEC_ICON = {
 const SKY_TAB = ['sky', 'Sky map', 'خريطة السماء'];
 // Tonight's pages, and Science's special pages (the rest of Science is the constellations)
 const ASTRO_PAGES = [['astro', 'Overview', 'نظرة عامة'], ['events', "What's next", 'ماذا بعد'], ['plan', 'Plan a night', 'خطّط لليلتك'], ['guide', 'My night', 'ليلتي'], ['calendar', 'Sky calendar', 'تقويم السماء'], ['quiz', 'Quiz', 'اختبر معلوماتك'], ['learn', 'For guides', 'للمرشدين']];
-const SCI_PAGES = [['SCI', 'Overview', 'نظرة عامة'], ['', 'Constellations', 'الكوكبات'], ['SOL', 'Solar System', 'المجموعة الشمسية'], ['STAR', 'Why stars shine', 'لماذا تضيء النجوم'], ['DSO', 'Deep sky', 'الأجرام العميقة'], ['COS', 'Cosmology', 'علم الكون']];
+const SCI_PAGES = [['SCI', 'Overview', 'نظرة عامة'], ['', 'Constellations', 'الكوكبات'], ['SOL', 'Solar System', 'المجموعة الشمسية'], ['STAR', 'Why stars shine', 'لماذا تضيء النجوم'], ['BRT', 'Brightest stars', 'ألمع النجوم'], ['DSO', 'Deep sky', 'الأجرام العميقة'], ['COS', 'Cosmology', 'علم الكون']];
 const SCI_SPECIAL = new Set(SCI_PAGES.map(x => x[0]).filter(Boolean));
 const CUL_AR_SHORT = {arab: 'العرب', greek: 'الإغريق', egypt: 'مصر القديمة', china: 'الصين', japan: 'اليابان', india: 'الهند', safrica: 'جنوب أفريقيا'};
 function secOf(cul) { return cul === 'science' ? 'science' : TOOL_TABS.has(cul) ? 'astro' : 'culture'; }

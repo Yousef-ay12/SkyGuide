@@ -28,6 +28,8 @@ DSO_EXTRA.forEach(d => { const sc = DATA.sci[d.key]; if (!sc || !sc.parts) retur
   DATA.sci.DSO = {special: 'dso'};
   DATA.constellations.splice(i + 1, 0, {key: 'STAR', latin: 'Why stars shine', gloss: 'brightness, colour and twinkling', glossAr: 'السطوع واللون والتلألؤ', ar: 'لماذا تضيء النجوم؟', region: 'solar', sciOnly: true});
   DATA.sci.STAR = {special: 'shine'};
+  DATA.constellations.splice(i + 2, 0, {key: 'BRT', latin: 'Brightest stars', gloss: 'a list you can filter, and their colours and power', glossAr: 'قائمة يمكنك تصفيتها، وألوانها وقوتها', ar: 'ألمع النجوم', region: 'beyond', sciOnly: true});
+  DATA.sci.BRT = {special: 'bright'};
   DATA.constellations.push({key: 'COS', latin: 'Cosmology', gloss: 'the universe as a whole', glossAr: 'الكون كله', ar: 'علم الكون', region: 'beyond', sciOnly: true});
   DATA.sci.COS = {special: 'cos'};
   DATA.constellations.push({key: 'SCI', latin: 'Science', gloss: 'overview', ar: 'العلوم', region: 'beyond', sciOnly: true, hidden: true});

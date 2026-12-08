@@ -65,10 +65,12 @@ const WELCOME = (() => {
       <div class="hm-wrap">
         <div class="hm-doors">${t.doors.map(([id, k, h, d]) => `<button type="button" class="hm-door" data-wsec="${id}" style="--sc:var(--s-${id})">${pic[id]}<span class="hm-shade" aria-hidden="true"></span>
           <span class="hm-dk"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">${ic[id]}</svg>${k}</span><b>${h}</b><small>${d}</small></button>`).join('')}</div>
-        ${EVENTS.homeHTML()}
+        <div id="hx-tonight"></div>
+        ${EVENTS.homeHTML()}<div id="hx-tl"></div>
         <section class="hm-feat"><p class="hm-eb">${t.fe}</p><h3 class="hm-ft">${t.ft}</h3><p class="hm-fp">${t.fp}</p>
           <div class="hm-chips" role="tablist">${HOME_ORI.cul.map(c => `<button type="button" role="tab" data-hc="${c.k}" aria-selected="${c.k === cul}"><span style="background:${c.col}"></span>${ar ? c.nar : c.n}</button>`).join('')}</div>
           <div class="hm-fg"><div class="hm-plate"><img src="art/home/orion.webp" alt=""><svg class="hm-art" viewBox="0 0 1600 1200" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Orion"></svg></div><article class="hm-story" aria-live="polite"></article></div></section>
+        ${HOMEX.stripHTML()}
         <section class="hm-facts"><div class="hm-fact"><h3>${t.fact}</h3><p>${t.factP}</p></div>
           <div class="hm-stat"><b>863</b><span>${t.f1}</span></div><div class="hm-stat"><b>3,800 K</b><span>${t.f2}</span></div></section>
       </div></div>`;
@@ -80,7 +82,12 @@ const WELCOME = (() => {
     el.querySelectorAll('[data-hc]').forEach(b => b.addEventListener('click', () => { cul = b.dataset.hc; feature(); }));
     el.querySelectorAll('[data-wlang]').forEach(b => b.addEventListener('click', () => { state.lang = b.dataset.wlang; try { localStorage.setItem('osms-lang', state.lang); } catch (e) {} draw(); try { buildList(document.getElementById('q').value); render(); } catch (e) {} }));
     el.querySelector('[data-wx]').addEventListener('click', hide);
-    feature(); EVENTS.fillHome();
+    feature(); EVENTS.fillHome(); HOMEX.fill(el);
+    if (!el._hx) el._hx = 1, el.addEventListener('click', e => {
+      if (e.target.closest('[data-hxsky]')) { hide(); DOME.open(); }
+      else if (e.target.closest('[data-hxplace]')) EVENTS.openPlace();
+      else if (e.target.closest('[data-hxgo]')) hide();
+    });
   }
   function key(ev) { if (ev.key === 'Escape') hide(); }
   function show() {
@@ -99,5 +106,5 @@ const WELCOME = (() => {
   }
   // the site opens on the home page, unless a link named a particular page
   function first(hadHash) { if (!hadHash) show(); }
-  return {show, hide, first, open: () => !!el, overlay};
+  return {show, hide, first, open: () => !!el, overlay, el: () => el};
 })();

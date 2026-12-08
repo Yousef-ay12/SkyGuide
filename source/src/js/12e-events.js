@@ -278,7 +278,7 @@ const EVENTS = (() => {
     });
   }
   function setPlace(en) { calInit(); CAL.st.place = en; const P = CALD.places.find(p => p.en === en); if (P && (P.bortle || P.bortle_est)) { CAL.st.bortle = P.bortle || P.bortle_est; CAL.st.sqm = ''; } calSave(); LOCAL.clear(); rerender(); }
-  function rerender() { if (typeof WELCOME !== 'undefined' && WELCOME.open()) { const h = document.getElementById('hm-ev'); if (h) h.innerHTML = homeInner(); } else render(); }
+  function rerender() { if (typeof WELCOME !== 'undefined' && WELCOME.open()) { const h = document.getElementById('hm-ev'); if (h) h.innerHTML = homeInner(); try { HOMEX.fill(WELCOME.el()); } catch (e) {} } else render(); }
 
   /* ---- Home: What's next in the sky ---- */
   function homeInner() {
@@ -412,6 +412,45 @@ const EVENTS = (() => {
       <polyline points="${H.map(h => X(h.t).toFixed(1) + ',' + Y(h.ra).toFixed(1)).join(' ')}" fill="none" stroke="#9dbdf0" stroke-width="2"/><text x="10" y="110" fill="#a9b3c6" font-size="9">${fTime(t0)}</text><text x="290" y="110" fill="#a9b3c6" font-size="9" text-anchor="end">${fTime(t1)}</text></svg>
       <p class="ev-src">${tx('Blue: how high the radiant stands. Grey marks: the Moon is up.', 'الأزرق: ارتفاع مركز الإشعاع. العلامات الرمادية: القمر فوق الأفق.')}</p>`;
   }
+  // eclipse stages, as they will look from the chosen place
+  function stagesHTML(e, r) {
+    const P = place(), D = Math.PI / 180, asd = (R, d) => Math.asin(R / d) / D;
+    if (e.kind === 'solar' && r.l && r.l.start) {
+      const L = r.l, T = [[L.start, tx('Begins', 'يبدأ')], [(L.start + L.max) / 2, tx('Halfway in', 'في منتصف الدخول')], [L.max, tx('Greatest', 'الذروة')], [(L.max + L.end) / 2, tx('Halfway out', 'في منتصف الخروج')], [L.end, tx('Ends', 'ينتهي')]];
+      const cell = 120, rs0 = 34;
+      const g = T.map(([t, lab], i) => {
+        const s = EPH.sunEq(t), m = EPH.moonEq(t), mt = EPH.topo(m.ra, m.dec, m.dist, t, P.lat, P.lon);
+        const as = EPH.altaz(s.ra, s.dec, t, P.lat, P.lon), am = EPH.altaz(mt.ra, mt.dec, t, P.lat, P.lon);
+        const rs = asd(696000, s.dist), rm = asd(1737.4, mt.dist), k = rs0 / rs;
+        let dz = am.az - as.az; dz = ((dz + 540) % 360) - 180;
+        const cx = cell * i + cell / 2, cy = 52, dx = dz * Math.cos(as.alt * D) * k, dy = -(am.alt - as.alt) * k;
+        return `<g><clipPath id="evc${i}"><circle cx="${cx}" cy="${cy}" r="${rs0}"/></clipPath><circle cx="${cx}" cy="${cy}" r="${rs0}" class="es-sun"/>
+          <circle cx="${(cx + dx).toFixed(1)}" cy="${(cy + dy).toFixed(1)}" r="${(rm * k).toFixed(1)}" class="es-moon" clip-path="url(#evc${i})"/><circle cx="${cx}" cy="${cy}" r="${rs0}" class="es-rim"/>
+          <text x="${cx}" y="112" class="es-t" text-anchor="middle">${fTime(t)}</text><text x="${cx}" y="128" class="es-l" text-anchor="middle">${lab}</text>
+          <text x="${cx}" y="143" class="es-a" text-anchor="middle">${tx('Sun', 'الشمس')} ${Math.max(0, Math.round(as.alt))}°</text></g>`;
+      }).join('');
+      return `<div class="ev-stages"><h3>${tx('How it will look from', 'كيف سيبدو من')} ${esc(P.name)}</h3><svg viewBox="0 0 ${cell * 5} 150" direction="ltr" style="direction:ltr" role="img" aria-label="${tx('Stages of the eclipse', 'مراحل الكسوف')}">${g}</svg>
+        <p class="ev-src">${tx('The Moon’s place on the Sun at each stage, as you face the Sun from here, with the horizon below. The number under each is the Sun’s height above the horizon. Never look at the Sun without proper eclipse glasses.', 'موضع القمر على قرص الشمس في كل مرحلة كما تراه وأنت تواجه الشمس من هنا والأفق أسفل الصورة. والرقم تحت كل صورة ارتفاع الشمس فوق الأفق. لا تنظر إلى الشمس أبدًا دون نظارات كسوف مناسبة.')}</p></div>`;
+    }
+    if (e.kind === 'lunar' && e.c) {
+      const K = [['P1', tx('Enters penumbra', 'يدخل شبه الظل')], ['U1', tx('Enters umbra', 'يدخل الظل')], ['U2', tx('Totality begins', 'تبدأ الكلية')], ['max', tx('Greatest', 'الذروة')], ['U3', tx('Totality ends', 'تنتهي الكلية')], ['U4', tx('Leaves umbra', 'يخرج من الظل')], ['P4', tx('Leaves penumbra', 'يخرج من شبه الظل')]]
+        .map(([k, l]) => [k, l, k === 'max' ? e.t : e.c[k]]).filter(x => x[2]);
+      const s = EPH.sunEq(e.t), m0 = EPH.moonEq(e.t), ps = asd(6378.14, s.dist), ss = asd(696000, s.dist), pm = asd(6378.14, m0.dist);
+      const umb = 1.02 * (0.99834 * pm - ss + ps), pen = 1.02 * (0.99834 * pm + ss + ps), W = 600, H = 300, k = 118 / pen, C = [W / 2, H / 2];
+      const off = t => { const sn = EPH.sunEq(t), m = EPH.moonEq(t), ra = (sn.ra + 180) % 360, dc = -sn.dec; let d = m.ra - ra; d = ((d + 540) % 360) - 180; return [C[0] - d * Math.cos(dc * D) * k, C[1] - (m.dec - dc) * k]; };
+      const rm = asd(1737.4, m0.dist) * k, up = x => (r.l && r.l.alt && r.l.alt[x] != null) ? r.l.alt[x] > 0 : true;
+      let o = `<circle cx="${C[0]}" cy="${C[1]}" r="${(pen * k).toFixed(1)}" class="es-pen"/><circle cx="${C[0]}" cy="${C[1]}" r="${(umb * k).toFixed(1)}" class="es-umb"/>`;
+      const pts = K.map(x => off(x[2]));
+      o += `<polyline points="${pts.map(p => p.map(v => v.toFixed(1)).join(',')).join(' ')}" class="es-path"/>`;
+      K.forEach(([k2], i) => { const [x, y] = pts[i]; o += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rm.toFixed(1)}" class="es-lm${k2 === 'max' ? (e.type === 'total' ? ' es-red' : ' es-mx') : ''}${up(k2) ? '' : ' es-dn'}"/><text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" class="es-n" text-anchor="middle">${i + 1}</text>`; });
+      const xs = pts.map(p => p[0]).concat([C[0] - pen * k, C[0] + pen * k]), ys = pts.map(p => p[1]).concat([C[1] - pen * k, C[1] + pen * k]), pad = rm + 8;
+      const vb = [Math.min(...xs) - pad, Math.min(...ys) - pad, Math.max(...xs) - Math.min(...xs) + 2 * pad, Math.max(...ys) - Math.min(...ys) + 2 * pad].map(v => v.toFixed(0)).join(' ');
+      const rows = K.map(([k2, l, t], i) => `<div${up(k2) ? '' : ' class="es-off"'}><span>${i + 1}. ${l}</span><b>${fTime(t)}</b><em>${up(k2) ? tx('Moon up', 'القمر ظاهر') : tx('Moon below the horizon', 'القمر تحت الأفق')}</em></div>`).join('');
+      return `<div class="ev-stages"><h3>${tx('How it will unfold from', 'كيف سيجري من')} ${esc(P.name)}</h3><div class="es-lun"><svg viewBox="${vb}" direction="ltr" style="direction:ltr" role="img" aria-label="${tx('The Moon passing through Earth’s shadow', 'مرور القمر في ظل الأرض')}">${o}</svg><div class="es-rows">${rows}</div></div>
+        <p class="ev-src">${tx('The Moon’s path through Earth’s shadow, north up. Outer ring: the faint penumbra; inner disc: the dark umbra. Faded stages happen while the Moon is below your horizon.', 'مسار القمر عبر ظل الأرض والشمال في الأعلى. الحلقة الخارجية شبه الظل الباهت، والقرص الداخلي الظل المعتم. المراحل الباهتة تقع والقمر تحت أفقك.')}</p></div>`;
+    }
+    return '';
+  }
   function detailHTML(id) {
     const e = byId(id);
     if (!e) return `<div class="card-head ev-head"><div><div class="eyebrow"><span class="dot"></span>${tx("What's next in the sky", 'ماذا بعد في السماء')}</div><h2>${tx('Event not found', 'لم يُعثر على الحدث')}</h2><p class="gls">${tx('It may be more than four months in the past, or the link is incomplete.', 'ربما مضى عليه أكثر من أربعة أشهر، أو أن الرابط ناقص.')}</p></div></div><button type="button" class="ev-sec" data-evall>${tx('All upcoming events', 'كل الأحداث القادمة')}</button>`;
@@ -422,6 +461,7 @@ const EVENTS = (() => {
       <div class="ev-acts"><button type="button" class="ev-sec" data-evics="${e.id}">${svg('cal', 18)}${tx('Add to calendar', 'أضف إلى التقويم')}</button><button type="button" class="ev-sec" data-evsave="${e.id}" aria-pressed="${SAVED.has(e.id)}">${svg('star', 18)}${SAVED.has(e.id) ? tx('Saved', 'محفوظ') : tx('Save', 'احفظ')}</button><button type="button" class="ev-sec" data-evplace>${svg('pin', 18)}${esc(place().name)}</button></div></div></section>`;
     if (r.l && r.l.start) h += `<div class="ev-contacts"><div><span>${tx('Begins', 'يبدأ')}</span><b>${fTime(r.l.start)}</b></div><div><span>${tx('Greatest', 'الذروة')}</span><b>${fTime(r.l.max)}</b></div><div><span>${tx('Ends', 'ينتهي')}</span><b>${fTime(r.l.end)}</b></div><div><span>${tx('Duration', 'المدة')}</span><b>${Math.round((r.l.end - r.l.start) / 6e4)} ${tx('min', 'دقيقة')}</b></div><div><span>${tx('Sun covered', 'المحجوب من الشمس')}</span><b>${Math.round(r.l.obs * 100)}%</b></div><div><span>${tx('Sun height', 'ارتفاع الشمس')}</span><b>${Math.round(r.l.alt)}°</b></div>${r.l.dur ? `<div><span>${r.l.vis === 'total' ? tx('Totality', 'الكلية') : tx('Ring phase', 'الحلقة')}</span><b>${Math.floor(r.l.dur / 60)}${tx('m', 'د')} ${String(r.l.dur % 60).padStart(2, '0')}${tx('s', 'ث')}</b></div>` : ''}</div>`;
     if (e.kind === 'lunar') h += `<div class="ev-contacts">${[['P1', tx('Enters penumbra', 'يدخل شبه الظل')], ['U1', tx('Enters umbra', 'يدخل الظل')], ['U2', tx('Totality begins', 'تبدأ الكلية')], ['max', tx('Greatest', 'الذروة')], ['U3', tx('Totality ends', 'تنتهي الكلية')], ['U4', tx('Leaves umbra', 'يخرج من الظل')], ['P4', tx('Leaves penumbra', 'يخرج من شبه الظل')]].filter(([k]) => k === 'max' || e.c[k]).map(([k, n]) => { const t = k === 'max' ? e.t : e.c[k], a = r.l && r.l.alt ? r.l.alt[k] : null; return `<div><span>${n}</span><b>${fTime(t)}</b><span>${a !== null && a !== undefined ? (a > 0 ? tx(`Moon ${Math.round(a)}° up`, `القمر ${Math.round(a)}°`) : tx('Moon down', 'القمر تحت الأفق')) : ''}</span></div>`; }).join('')}${e.c.U2 ? `<div><span>${tx('Totality lasts', 'مدة الكلية')}</span><b>${Math.round((e.c.U3 - e.c.U2) / 6e4)} ${tx('min', 'دقيقة')}</b></div>` : ''}</div>`;
+    try { h += stagesHTML(e, r); } catch (x) { console.error(x); }
     // the weather forecast, when the event is close enough for one
     if (!past && e.t - NOW() < 6 * DAY && typeof WX !== 'undefined') { try { const P = placeObj(), d = new Date(e.t + P.tz * HR); h += `<div class="ev-wx"><h3>${tx('Observing conditions', 'ظروف الرصد')}</h3>${WX.box(P, d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 'mini')}</div>`; } catch (x) {} }
     h += `<div class="ev-qa">${qa(e, r).map(([q, a]) => `<div><h3>${q}</h3>${a}</div>`).join('')}</div>`;
@@ -452,5 +492,5 @@ const EVENTS = (() => {
     if ((b = t.closest('[data-evcal]'))) { const d = +b.dataset.evcal; if (VIEW === 'year') CY += d; else { CM += d; if (CM < 0) { CM = 11; CY--; } if (CM > 11) { CM = 0; CY++; } } render(); return; }
     if (t.closest('#evhd')) { open(null); return; }
   });
-  return {_fails: () => FAILS, render: renderPage, open, ready, homeHTML, fillHome, list, upcoming, local, title, byId, openPlace, get sel() { return SEL; }, set sel(v) { SEL = v; }, get opening() { return OPENING; }, _build: build};
+  return {fDay, fTime, place, _fails: () => FAILS, render: renderPage, open, ready, homeHTML, fillHome, list, upcoming, local, title, byId, openPlace, get sel() { return SEL; }, set sel(v) { SEL = v; }, get opening() { return OPENING; }, _build: build};
 })();
