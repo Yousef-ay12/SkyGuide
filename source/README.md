@@ -11,6 +11,10 @@ The site at https://yousef-ay12.github.io/SkyGuide/ is built from these files.
   overview, the pictures, extra quiz questions, the glossary, the kids versions), Stellarium links, Point at the sky, connected stories, Plan a night,
   My night (saved lists), the Culture and AstroGuide overviews, Save pictures for offline, sharing, feedback,
   For guides, render and start-up
+- Added in December 2026: `src/js/04a1-atlas-data.js` (star data for the home page, made by `tools/mkatlas.py`),
+  `src/js/04b2-home-extra.js` (tonight's sky, the coming events and "same stars, six ways" on the home page),
+  `src/js/09l-bright.js` (the Brightest stars page) and `src/css/11-additions.css` (styles for these, and for the
+  Notes box of the My night schedule). `src/js/12a-schedule.js` draws the schedule's PDF and picture in the site's look.
 - `src/sw.js`: the offline helper (the build fills in the file list); it also serves the pictures saved with
   Save pictures for offline (Settings)
 - `data/`: stories and charts (`lore.json`), star positions, calendar places, constellation patterns, and the

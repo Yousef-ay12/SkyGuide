@@ -1,5 +1,5 @@
 /* ---------- My night: an observing schedule built by hand from a list, in stops, with downloads and a guide mode ---------- */
-// Each list can carry a schedule: l.sched = {title, name, date, start, mins, times, pdfNotes, fileLang, stops: [{ids: [item ids], fold}]}; fold: true = the stop is folded to one line in the schedule.
+// Each list can carry a schedule: l.sched = {title, name, date, start, mins, times, pdfNotes, fileLang, notes, notesOpen, stops: [{ids: [item ids], fold}]}; fold: true = the stop is folded to one line in the schedule.
 // times: false = no clock time per stop (every stop's 'where to look' is then for the start time).
 // Nothing is placed automatically: the user makes the stops and puts the list's things into them. Each stop gets a time
 // (the start time plus so many minutes per stop). Positions come from the sky map's data (J2000), loaded on demand.
@@ -11,7 +11,7 @@ const SCHED = (() => {
 
   function sch(l) {
     if (!l.sched || !Array.isArray(l.sched.stops)) l.sched = {title: '', name: '', date: '', stops: []};
-    for (const k of ['title', 'name', 'date']) if (typeof l.sched[k] !== 'string') l.sched[k] = '';   // older or shared schedules may lack these
+    for (const k of ['title', 'name', 'date', 'notes']) if (typeof l.sched[k] !== 'string') l.sched[k] = '';   // older or shared schedules may lack these
     const ids = new Set(l.items.map(idOf));
     l.sched.stops.forEach(st => { st.ids = (st.ids || []).filter(id => ids.has(id)); });
     return l.sched;
@@ -136,6 +136,16 @@ const SCHED = (() => {
     const A = lang === 'ar', n = sch(l).stops.length;
     return `<div class="agviews" role="tablist" aria-label="${A ? 'طريقة العرض' : 'View'}"><button type="button" role="tab" data-aview="list" aria-selected="${view === 'list'}">${A ? 'القائمة' : 'List'} <span class="n">${l.items.length}</span></button><button type="button" role="tab" data-aview="sched" aria-selected="${view === 'sched'}">${A ? 'الجدول' : 'Schedule'}${n ? ` <span class="n">${n}</span>` : ''}</button></div>`;
   }
+  // the notes for the night: a folding box after the stops; they print in the Notes box at the end of the PDF
+  const notesSum = (sc, L) => { const t = sc.notes.trim().replace(/\s+/g, ' '); return t ? (t.length > 70 ? t.slice(0, 70) + '…' : t) : L('Empty: blank lines in the PDF', 'فارغة: أسطر فارغة في ملف PDF'); };
+  function notesBox(sc, L) {
+    const open = !!sc.notesOpen;
+    return `<section class="sch-stop sch-pnotes${open ? '' : ' folded'}" aria-label="${L('Notes', 'ملاحظات')}"><div class="sch-sh"><h3><button type="button" class="sch-fold" data-snfold aria-expanded="${open}" aria-controls="sch-pn-body"><span class="sch-chev" aria-hidden="true"></span>${L('Notes', 'ملاحظات')} <span class="sch-opt">${L('optional', 'اختياري')}</span></button></h3></div>`
+      + `<p class="sch-sum" data-snsum>${esc(notesSum(sc, L))}</p><div class="sch-body" id="sch-pn-body">`
+      + `<p class="muted sch-pnhint">${L('These go in the Notes box at the end of the PDF. Leave it empty to get blank lines to write on.', 'تُطبع في مربع الملاحظات في آخر ملف PDF. اتركه فارغًا لتحصل على أسطر فارغة للكتابة.')}</p>`
+      + `<textarea class="agnote" data-spnotes rows="4" maxlength="2000" aria-label="${L('Notes for the PDF', 'ملاحظات ملف PDF')}" placeholder="${L('Your notes for the night…', 'ملاحظاتك عن الليلة…')}">${esc(sc.notes)}</textarea>`
+      + `<div class="sch-pnbar"><button type="button" class="linkbtn" data-snclear${sc.notes ? '' : ' hidden'}>${L('Clear and leave blank', 'امسحها واتركها فارغة')}</button></div></div></section>`;
+  }
   function html(l, lang) {
     const A = lang === 'ar', sc = sch(l), n = night(sc), have = placed(sc), sky = skyOf(n);
     ensure(l);
@@ -192,6 +202,7 @@ const SCHED = (() => {
     h += `<div class="agbar"><button type="button" data-sact="new">+ ${L('New stop', 'محطة جديدة')}</button>`;
     if (pool.length && sc.stops.length) h += `<span class="muted" style="font-size:15px">${A ? `ليست في الجدول بعد: ${pool.length}` : `Not in the schedule yet: ${pool.length}`}</span>`;
     h += `</div>`;
+    h += notesBox(sc, L);
     const any = full(sc).length > 0;
     h += `<div class="agbar sch-go"><button type="button" class="pbtn main" data-sact="dl" aria-haspopup="dialog"${full(sc).length ? '' : ' disabled'}>${L('Download', 'تنزيل')}</button><button type="button" class="pbtn" data-sact="guide"${l.items.length ? '' : ' disabled'}>${L('Guide mode', 'وضع المرشد')}</button></div>`;
     h += `<p class="vref" style="white-space:normal">${A ? `الأوقات بتوقيت ${esc(n.pl.ar)}. الإحداثيات لعام 2000 (J2000)؛ ومواضع الشمس والقمر والكواكب في وقت محطتها. «ظاهر دائمًا»: لا يغيب عن هذا المكان.` : `Times are local to ${esc(n.pl.en)}. Coordinates are J2000; for the Sun, Moon and planets, where they are at their stop's time. "Always visible": it never sets from this place.`}</p>`;
@@ -224,178 +235,277 @@ const SCHED = (() => {
   }
 
   // ---- drawing on a canvas: text that runs right to left on an Arabic page, numbers always left to right ----
+  // the files use the site's look: Readex Pro for English and Arabic, navy panels, rounded corners, soft blue and gold
   function pen(c, A, PW) {
-    const F = {disp: A ? '"Amiri", serif' : '"Marcellus", Georgia, serif', body: A ? '"Amiri", serif' : '"Crimson Pro", Georgia, serif', mono: '"IBM Plex Mono", monospace'};
-    const font = (kind, sz, w, it) => { c.font = `${it ? 'italic ' : ''}${w || 400} ${sz}px ${F[kind]}`; };
+    const RX = '"Readex Pro", "Noto Sans Arabic", system-ui, sans-serif', F = {disp: RX, body: RX, mono: RX};
+    const font = (kind, sz, w) => { c.font = `${w || 300} ${sz}px ${F[kind] || RX}`; };
     // text in a box that starts at x (as on an English page) and is w wide; align: start, end or center
     const put = (s, x, w, y, align) => {
-      s = String(s); const rtlText = /[\u0600-\u06FF]/.test(s); c.direction = rtlText ? 'rtl' : 'ltr';
+      s = String(s); const rtlText = /[؀-ۿ]/.test(s); c.direction = rtlText ? 'rtl' : 'ltr';
       const L = A ? PW - x - w : x;
       const a = align === 'center' ? 'center' : (align === 'end') !== A ? 'right' : 'left';
       c.textAlign = a; c.fillText(s, a === 'center' ? L + w / 2 : a === 'right' ? L + w : L, y);
     };
     const wrap = (s, w) => { const out = []; let line = ''; String(s).split(/ +/).filter(Boolean).forEach(wd => { const t = line ? line + ' ' + wd : wd; if (c.measureText(t).width > w && line) { out.push(line); line = wd; } else line = t; }); if (line) out.push(line); return out.length ? out : ['']; };
-    return {F, font, put, wrap};
+    // a rounded box (x as on an English page)
+    const box = (x, y, w, h, r, fill, stroke, lw) => {
+      const L = A ? PW - x - w : x; r = Math.min(r, h / 2, w / 2);
+      c.beginPath(); c.moveTo(L + r, y); c.arcTo(L + w, y, L + w, y + h, r); c.arcTo(L + w, y + h, L, y + h, r); c.arcTo(L, y + h, L, y, r); c.arcTo(L, y, L + w, y, r); c.closePath();
+      if (fill) { c.fillStyle = fill; c.fill(); } if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw || 1; c.stroke(); }
+    };
+    // the site's mark: a soft blue ring with a gold four-pointed star; size s, top-left at x (as on an English page)
+    const logo = (x, y, s) => {
+      const cx = (A ? PW - x - s : x) + s / 2, cy = y + s / 2, k = s / 24;
+      c.strokeStyle = '#9dbdf0'; c.lineWidth = 1.2 * k; c.beginPath(); c.arc(cx, cy, 10.5 * k, 0, 7); c.stroke();
+      c.fillStyle = '#e3c27c'; c.beginPath();
+      [[0, -6.5], [1.3, -2.3], [5.5, -1], [1.3, 0.3], [0, 4.5], [-1.3, 0.3], [-5.5, -1], [-1.3, -2.3]].forEach(([a, b], i) => c[i ? 'lineTo' : 'moveTo'](cx + a * k, cy + (b + 1) * k));
+      c.closePath(); c.fill();
+    };
+    // a few faint stars, always the same
+    const stars = (x, y, w, h, n, col, seed) => {
+      const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      for (let i = 0; i < n; i++) { c.globalAlpha = 0.12 + rnd() * 0.5; c.fillStyle = col; c.beginPath(); c.arc(x + rnd() * w, y + rnd() * h, rnd() * 0.9 + 0.2, 0, 7); c.fill(); }
+      c.globalAlpha = 1;
+    };
+    return {F, font, put, wrap, box, logo, stars};
   }
-  async function fontsReady(A) {
-    try { await Promise.all((A ? ['400 12px "Amiri"', '700 12px "Amiri"'] : ['400 12px "Marcellus"', '400 12px "Crimson Pro"', '700 12px "Crimson Pro"', 'italic 400 12px "Crimson Pro"']).concat(['400 12px "IBM Plex Mono"', '500 12px "IBM Plex Mono"']).map(f => document.fonts.load(f))); } catch (e) {}
+  async function fontsReady() {
+    try { await Promise.all(['300 12px "Readex Pro"', '400 12px "Readex Pro"', '500 12px "Readex Pro"', '300 12px "Readex Pro"'].map(f => document.fonts.load(f, 'Sky سماء'))); } catch (e) {}
   }
+  const brandOf = A => A ? 'دليل السماء' : 'Sky Guide';
 
   // ---- the PDF: the observing schedule on A4 pages, drawn on canvases, then wrapped as a PDF file ----
-  // the PDF's pages, drawn for one language
+  // white paper to print, with the site's navy panel at the top, rounded stop bands and Readex Pro type
   async function pdfPages(l, lang) {
-    const D = model(l, lang), {A, n, sky} = D; await fontsReady(A);
-    const PW = 595.28, PH = 841.89, S = 2.5, M = 46, W = PW - 2 * M, pages = [];
-    const INK = '#141b2f', SOFT = '#3d4659', MUTE = '#4a5368', RULE = '#c5ccd8', GOLD = '#8f6418';
+    const D = model(l, lang), {A, n, sky} = D; await fontsReady();
+    const PW = 595.28, PH = 841.89, S = 2.5, M = 42, W = PW - 2 * M, pages = [];
+    const NAVY = '#0d1426', DEEP = '#060a14', INK = '#121a2e', SOFT = '#465066', MUTE = '#6b7489', RULE = '#e2e6ee',
+      BLUE = '#3a62a7', TINT = '#edf2fb', GOLD = '#e3c27c', RED = '#b4473a', WHITE = '#f3f5f9', PALE = '#a9b3c6';
     const cols = [[0, 170], [170, 98], [268, 92], [360, 66], [426, 58], [484, W - 484]];   // object, where, RA/Dec, rise/set, how, tick
     let c, P, y;
     const T = (en, a) => A ? a : en, f = t => t ? hm(t, n.pl) : '—';
-    const heads = [T('OBJECT', 'الجرم'), T('WHERE TO LOOK', 'أين تنظر'), T('RA / DEC', 'الإحداثيات'), T('RISE / SET', 'الشروق / الغروب'), T('HOW', 'كيف تراه'), '✓'];
+    const heads = [T('Object', 'الجرم'), T('Where to look', 'أين تنظر'), T('RA / Dec', 'الإحداثيات'), T('Rise / set', 'شروق / غروب'), T('How', 'كيف تراه'), '✓'];
     const rule = (yy, w, col) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(M, yy); c.lineTo(PW - M, yy); c.stroke(); };
-    const tableHead = () => { c.fillStyle = MUTE; heads.forEach((t, i) => { P.font(i === 5 || A ? 'body' : 'mono', A ? 9.5 : 7.5, A ? 700 : 500); P.put(t, M + cols[i][0] + 4, cols[i][1] - 8, y + 10, i === 5 ? 'center' : 'start'); }); rule(y + 16, 1.2, INK); y += 22; };
-    const newPage = first => {
+    const tableHead = () => { c.fillStyle = MUTE; heads.forEach((t, i) => { P.font('body', A ? 9.5 : 8.5, 400); P.put(t, M + cols[i][0] + 4, cols[i][1] - 8, y + 10, i === 5 ? 'center' : 'start'); }); rule(y + 17, 0.8, '#c9cfdb'); y += 23; };
+    const newPage = (first, bare) => {
       const cv = document.createElement('canvas'); cv.width = Math.round(PW * S); cv.height = Math.round(PH * S); c = cv.getContext('2d'); c.scale(S, S);
-      c.fillStyle = '#fff'; c.fillRect(0, 0, PW, PH); pages.push(cv); P = pen(c, A, PW); y = M;
-      c.fillStyle = INK; P.font('disp', first ? 17 : 13); P.put('Sky Guide', M, W, y + 13, 'start');
-      c.fillStyle = MUTE; P.font(A ? 'body' : 'mono', A ? 10 : 7.5, 500); P.put(first ? T('OBSERVING SCHEDULE', 'جدول الرصد') : D.title, M, W, y + 12, 'end');
-      rule(y + 20, first ? 1.5 : 0.8, INK); y += 34;
-      if (!first) { tableHead(); return; }
-      c.fillStyle = INK; P.font('disp', A ? 26 : 30, A ? 700 : 400); P.put(D.title, M, W, y + 26, 'start'); y += 40;
-      c.fillStyle = SOFT; P.font('body', 13);
+      c.fillStyle = '#fff'; c.fillRect(0, 0, PW, PH); pages.push(cv); P = pen(c, A, PW); y = M - 6;
+      // the top line: the mark and the name, and what this is
+      P.logo(M, y, 18); c.fillStyle = INK; P.font('disp', 12.5, 500); P.put(brandOf(A), M + 25, 200, y + 13.5, 'start');
+      c.fillStyle = MUTE; P.font('body', A ? 10 : 9, 400); P.put(first ? T('Observing schedule', 'جدول الرصد') : D.title, M + 200, W - 200, y + 13, 'end');
+      y += 32;
+      if (!first) { if (!bare) tableHead(); return; }
+      // the navy panel: title, place and date, and the night at a glance
+      const pad = 20, iw = W - 2 * pad;
+      P.font('disp', A ? 24 : 25, 500); const tw = P.wrap(D.title, iw), tl = tw.slice(0, 2); if (tw.length > 2) { let t = tl[1]; while (t && c.measureText(t + '…').width > iw) t = t.replace(/\s*\S+$/, ''); tl[1] = t + '…'; }
       const end = D.stops.length ? D.stops[D.stops.length - 1].end : null;
-      P.put(`${A ? n.pl.ar : n.pl.en} · ${dayTxt(n, A)}${!D.stops.length ? '' : D.timed ? ` · ${f(D.stops[0].t)} – ${f(end)}` : ` · ${T('where to look at', 'أين تنظر الساعة')} ${f(D.at)}`}`, M, W, y + 10, 'start'); y += 18;
-      if (D.sc.name) { P.put(`${T('Guide', 'المرشد')}: ${D.sc.name}`, M, W, y + 10, 'start'); y += 18; }
-      y += 10;
-      // the night at a glance
-      const facts = [[T('SUNSET', 'الغروب'), f(sky.sunset)], [T('DARK FROM', 'الظلام التام'), f(sky.dark)], [T('MOON', 'القمر'), moonTxt(sky, n, A)], [T('SUNRISE', 'الشروق'), f(sky.sunrise)]];
-      const bw = W / 4; c.strokeStyle = '#9aa3b5'; c.lineWidth = 0.8; c.strokeRect(M, y, W, 42);
+      const sub = `${A ? n.pl.ar : n.pl.en} · ${dayTxt(n, A)}${!D.stops.length ? '' : D.timed ? ` · ${f(D.stops[0].t)} – ${f(end)}` : ` · ${T('where to look at', 'أين تنظر الساعة')} ${f(D.at)}`}`;
+      const ph = pad + tl.length * 30 + 18 + (D.sc.name ? 16 : 0) + 14 + 40 + pad - 4;
+      const g = c.createLinearGradient(0, y, 0, y + ph); g.addColorStop(0, '#16203a'); g.addColorStop(1, DEEP);
+      P.box(M, y, W, ph, 18, g);
+      c.save(); P.box(M, y, W, ph, 18); c.clip(); P.stars(M, y, W, ph, 60, '#f3f5f9', 7); c.restore();
+      let yy = y + pad - 6;
+      c.fillStyle = WHITE; P.font('disp', A ? 24 : 25, 500); tl.forEach(t => { yy += 30; P.put(t, M + pad, iw, yy, 'start'); });
+      yy += 18; c.fillStyle = PALE; P.font('body', 11, 300); P.put(sub, M + pad, iw, yy, 'start');
+      if (D.sc.name) { yy += 16; P.put(`${T('Guide', 'المرشد')}: ${D.sc.name}`, M + pad, iw, yy, 'start'); }
+      yy += 14;
+      const facts = [[T('Sunset', 'الغروب'), f(sky.sunset)], [T('Dark from', 'الظلام التام'), f(sky.dark)], [T('Moon', 'القمر'), moonTxt(sky, n, A)], [T('Sunrise', 'الشروق'), f(sky.sunrise)]];
+      const gap = 8, bw = (iw - 3 * gap) / 4;
       facts.forEach(([k, v], i) => {
-        if (i) { c.strokeStyle = '#d4dae5'; c.beginPath(); const xx = A ? PW - M - i * bw : M + i * bw; c.moveTo(xx, y); c.lineTo(xx, y + 42); c.stroke(); }
-        c.fillStyle = MUTE; P.font(A ? 'body' : 'mono', A ? 9.5 : 7.5, 500); P.put(k, M + i * bw + 9, bw - 18, y + 14, 'start');
-        c.fillStyle = INK; P.font('body', i === 2 ? 11.5 : 14, 600); P.put(v, M + i * bw + 9, bw - 18, y + 32, 'start');
+        const bx = M + pad + i * (bw + gap); P.box(bx, yy, bw, 40, 11, 'rgba(255,255,255,.07)', 'rgba(255,255,255,.12)', 0.8);
+        c.fillStyle = PALE; P.font('body', A ? 9.5 : 8.5, 400); P.put(k, bx + 11, bw - 22, yy + 15, 'start');
+        c.fillStyle = WHITE; P.font('body', i === 2 ? 10.5 : 13.5, 500); P.put(v, bx + 11, bw - 22, yy + 31, 'start');
       });
-      y += 60; tableHead();
+      y += ph + 16; tableHead();
     };
     newPage(true);
     const footNeed = 46;
     D.stops.forEach(st => {
       // the rows of this stop, measured first
       const rows = st.rows.map(r => {
-        P.font('body', 11, 700); const nm = P.wrap(r.name, cols[0][1] - 10);
-        P.font('body', 9.5); const sub = P.wrap([r.type, r.sub].filter(Boolean).join(' · '), cols[0][1] - 10);
+        P.font('body', 10.5, 500); const nm = P.wrap(r.name, cols[0][1] - 10);
+        P.font('body', 9, 300); const sub = P.wrap([r.type, r.sub].filter(Boolean).join(' · '), cols[0][1] - 10);
         const wh = r.alt === null ? ['—'] : r.alt > 0 ? (A ? [r.dir, `على ارتفاع ${iso(r.alt + '°')}`] : [r.dir[0].toUpperCase() + r.dir.slice(1), `${r.alt}° up`]) : [T('Below the', 'تحت'), T('horizon', 'الأفق')];
         const rs = r.always ? [T('Always', 'ظاهر'), T('visible', 'دائمًا')] : r.never ? [T('Never', 'لا'), T('rises', 'يشرق')] : [`↑ ${r.rise}`, `↓ ${r.set}`];
-        P.font('body', 10, 400, true); const note = D.notes && r.note ? r.note.split(/\n+/).flatMap(par => P.wrap(par, W - cols[5][1] - 20)) : [];
-        const h = 10 + Math.max(nm.length * 13 + sub.length * 11.5, 26) + (note.length ? 6 + note.length * 12 : 0);
+        P.font('body', 9.5, 300); const note = D.notes && r.note ? r.note.split(/\n+/).flatMap(par => P.wrap(par, W - cols[5][1] - 70)) : [];
+        const h = 10 + Math.max(nm.length * 13.5 + sub.length * 12, 26) + (note.length ? 6 + note.length * 13 + 4 : 0);
         return {r, nm, sub, wh, rs, note, h};
       });
-      const bandH = 19, need = bandH + rows.reduce((a, x) => a + x.h, 0);
+      const bandH = 22, need = bandH + 4 + rows.reduce((a, x) => a + x.h, 0);
       // keep a stop on one page: if it does not fit in what is left, start it on a new page
       // (a stop longer than a whole page still breaks, and its band is repeated as 'continued')
       const bottom = PH - M - footNeed, fresh = bottom - (M + 56);
       if (y + need > bottom && (need <= fresh || y + bandH + (rows[0] ? rows[0].h : 0) > bottom)) newPage(false);
       const band = more => {
-        c.fillStyle = '#f4ecda'; c.fillRect(M, y, W, bandH); c.fillStyle = GOLD; P.font('body', 11, 700);
-        P.put(`${T('Stop', 'المحطة')} ${st.k + 1}${more ? T(' (continued)', ' (تابع)') : ''}`, M + 6, 130, y + 13.5, 'start');
-        if (D.timed) { P.font('mono', 9.5, 500); c.fillStyle = GOLD; P.put(`${f(st.t)} – ${f(st.end)}`, M + (more ? 140 : 80), 140, y + 13.5, 'start'); }
+        y += 4; P.box(M, y, W, bandH, 11, TINT);
+        c.fillStyle = NAVY; P.font('body', 10.5, 500);
+        const lab = `${T('Stop', 'المحطة')} ${st.k + 1}${more ? T(' (continued)', ' (تابع)') : ''}`; P.put(lab, M + 12, 160, y + 15, 'start');
+        if (D.timed) { const lw = c.measureText(lab).width; P.font('body', 9.5, 400); c.fillStyle = BLUE; P.put(`${f(st.t)} – ${f(st.end)}`, M + 12 + lw + 12, 140, y + 15, 'start'); }
         y += bandH;
       };
       band(false);
-      rows.forEach(x => {
+      rows.forEach((x, ri) => {
         if (y + x.h > bottom) { newPage(false); band(true); }
-        const top = y + 14;
-        c.fillStyle = INK; P.font('body', 11, 700); x.nm.forEach((t, q) => P.put(t, M + cols[0][0] + 4, cols[0][1] - 10, top + q * 13, 'start'));
-        c.fillStyle = SOFT; P.font('body', 9.5); x.sub.forEach((t, q) => P.put(t, M + cols[0][0] + 4, cols[0][1] - 10, top + x.nm.length * 13 + q * 11.5, 'start'));
-        c.fillStyle = x.r.alt !== null && x.r.alt <= 0 ? '#a33a2a' : INK; P.font('body', 10.5, x.r.alt > 0 ? 600 : 400); x.wh.forEach((t, q) => P.put(t, M + cols[1][0] + 4, cols[1][1] - 8, top + q * 12.5, 'start'));
-        c.fillStyle = INK; P.font('mono', 8.3, 500); [x.r.ra, x.r.dec].forEach((t, q) => P.put(t, M + cols[2][0] + 4, cols[2][1] - 8, top + q * 12.5, 'start'));
-        P.font(x.r.always || x.r.never ? 'body' : 'mono', x.r.always || x.r.never ? 10 : 8.5, 500); x.rs.forEach((t, q) => P.put(t, M + cols[3][0] + 4, cols[3][1] - 8, top + q * 12.5, 'start'));
-        P.font('body', 10); P.put(x.r.how, M + cols[4][0] + 4, cols[4][1] - 6, top, 'start');
-        c.strokeStyle = INK; c.lineWidth = 0.9; const bx = A ? PW - M - cols[5][0] - cols[5][1] / 2 - 4.5 : M + cols[5][0] + cols[5][1] / 2 - 4.5; c.strokeRect(bx, top - 8, 9, 9);
-        if (x.note.length) {   // the note, in italics, under the object
-          const ny = top + Math.max(x.nm.length * 13 + x.sub.length * 11.5, 26) - 4; c.fillStyle = SOFT; P.font('body', 10, 400, true);
-          const lab = T('Note: ', 'ملاحظة: '), lw = c.measureText(lab).width + 2;
-          P.put(lab, M + 4, W - cols[5][1] - 12, ny, 'start');
-          x.note.forEach((t, q) => P.put(t, M + 4 + lw, W - cols[5][1] - 12 - lw, ny + q * 12, 'start'));
+        const top = y + 15;
+        c.fillStyle = INK; P.font('body', 10.5, 500); x.nm.forEach((t, q) => P.put(t, M + cols[0][0] + 4, cols[0][1] - 10, top + q * 13.5, 'start'));
+        c.fillStyle = MUTE; P.font('body', 9, 300); x.sub.forEach((t, q) => P.put(t, M + cols[0][0] + 4, cols[0][1] - 10, top + x.nm.length * 13.5 + q * 12, 'start'));
+        const low = x.r.alt !== null && x.r.alt <= 0;
+        c.fillStyle = low ? RED : INK; P.font('body', 10, low ? 300 : 500); x.wh.forEach((t, q) => P.put(t, M + cols[1][0] + 4, cols[1][1] - 8, top + q * 13, 'start'));
+        c.fillStyle = SOFT; P.font('body', 8.6, 300); [x.r.ra, x.r.dec].forEach((t, q) => P.put(t, M + cols[2][0] + 4, cols[2][1] - 6, top + q * 13, 'start'));
+        P.font('body', x.r.always || x.r.never ? 9.5 : 9, 300); x.rs.forEach((t, q) => P.put(t, M + cols[3][0] + 4, cols[3][1] - 8, top + q * 13, 'start'));
+        P.font('body', 9.5, 400); P.put(x.r.how, M + cols[4][0] + 4, cols[4][1] - 6, top, 'start');
+        P.box(M + cols[5][0] + cols[5][1] / 2 - 5, top - 9, 10, 10, 2.5, null, '#8f99ad', 0.9);
+        if (x.note.length) {   // the note, in a pale box under the object
+          const nh = x.note.length * 13 + 6, ny = top + Math.max(x.nm.length * 13.5 + x.sub.length * 12, 26) - 7;
+          P.box(M + 4, ny, W - cols[5][1] - 12, nh, 8, '#f6f8fc');
+          c.fillStyle = BLUE; P.font('body', 9, 500); const lab = T('Note', 'ملاحظة'); P.put(lab, M + 12, 60, ny + 12.5, 'start');
+          c.fillStyle = SOFT; P.font('body', 9.5, 300); x.note.forEach((t, q) => P.put(t, M + 58, W - cols[5][1] - 74, ny + 12.5 + q * 13, 'start'));
         }
-        y += x.h; rule(y, 0.6, RULE);
+        y += x.h; if (ri < rows.length - 1) rule(y, 0.6, RULE);
       });
+      y += 3;
     });
-    // room for handwritten notes, if the page has it
-    if (y + 110 < PH - M - footNeed) {
-      y += 26; c.fillStyle = INK; P.font('disp', 15, A ? 700 : 400); P.put(T('Notes', 'ملاحظات'), M, W, y, 'start'); y += 10;
-      for (let i = 0; i < 4 && y + 24 < PH - M - footNeed; i++) { y += 22; rule(y, 0.6, RULE); }
+    // a Notes box at the end: ruled lines to write on by hand, and a field to type into on a phone or computer
+    // (on a page of its own if the last page is full)
+    let field = null;
+    const own = D.notes ? D.sc.notes.trim() : '';
+    if (D.stops.length) {
+      if (y + 120 >= PH - M - footNeed) newPage(false, true);
+      const head = more => {
+        y += 22; c.fillStyle = INK; P.font('disp', 13, 500); P.put(T('Notes', 'ملاحظات') + (more ? T(' (continued)', ' (تابع)') : ''), M, W, y, 'start');
+        if (!own) { c.fillStyle = MUTE; P.font('body', A ? 9.5 : 8.5, 300); P.put(T('Write here, or tap to type', 'اكتب هنا، أو اضغط لتكتب'), M, W, y - 1, 'end'); }
+        y += 10;
+      };
+      const ruled = (n, txt) => {   // a box of n ruled lines; txt: lines written on them
+        const bh = n * 24 + 10; P.box(M, y, W, bh, 14, null, RULE, 0.8);
+        for (let i = 1; i <= n; i++) {
+          const ly = y + 5 + i * 24; c.strokeStyle = RULE; c.lineWidth = 0.6; c.beginPath(); c.moveTo(M + 14, ly); c.lineTo(PW - M - 14, ly); c.stroke();
+          if (txt && txt[i - 1]) { c.fillStyle = INK; P.font('body', 10.5, 300); P.put(txt[i - 1], M + 16, W - 32, ly - 6, 'start'); }
+        }
+        const top = y; y += bh; return {top, bh};
+      };
+      head(false);
+      if (own) {   // the notes typed on the site, on the lines, then two spare lines; a long note goes on to the next page
+        P.font('body', 10.5, 300); let rest = own.split(/\n/).flatMap(par => par.trim() ? P.wrap(par.trim(), W - 32) : ['']).concat(['', '']);
+        while (rest.length) {
+          let fit = Math.floor((PH - M - footNeed - y - 20) / 24);
+          if (fit < 3) { newPage(false, true); head(true); fit = Math.floor((PH - M - footNeed - y - 20) / 24); }
+          ruled(Math.min(fit, rest.length), rest.slice(0, fit)); rest = rest.slice(fit);
+        }
+      } else {     // left blank: lines to write on, and a field to type into on a phone or computer
+        const lines = Math.max(1, Math.min(pages.length > 1 && y < 200 ? 20 : 5, Math.floor((PH - M - footNeed - y - 20) / 24)));
+        const b = ruled(lines);
+        field = {page: pages.length - 1, x: M + 8, y: b.top + 6, w: W - 16, h: b.bh - 12, rtl: A, name: T('Notes', 'ملاحظات')};
+      }
     }
     pages.forEach((cv, i) => {
       const g = cv.getContext('2d'), Q = pen(g, A, PW), fy = PH - M + 14;
       g.strokeStyle = RULE; g.lineWidth = 0.6; g.beginPath(); g.moveTo(M, fy - 14); g.lineTo(PW - M, fy - 14); g.stroke();
-      g.fillStyle = MUTE; Q.font('body', 8.8);
+      g.fillStyle = MUTE; Q.font('body', 8, 300);
       Q.put(A ? `الأوقات بتوقيت ${n.pl.ar}. الارتفاع: 0° الأفق و90° فوق الرأس. الإحداثيات J2000.` : `Times for ${n.pl.en} (UTC${n.pl.tz >= 0 ? '+' : ''}${n.pl.tz}). Height: 0° is the horizon, 90° overhead. RA/Dec: J2000.`, M, W - 150, fy, 'start');
       Q.put(`yousef-ay12.github.io/SkyGuide · ${i + 1}/${pages.length}`, M, W, fy, 'end');
     });
     const jpegs = pages.map(p => { const b = atob(p.toDataURL('image/jpeg', 0.9).split(',')[1]), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return {bytes: u, w: p.width, h: p.height}; });
+    if (field) jpegs.field = field;
     return jpegs;
   }
   // one PDF; with both languages, the English pages then the Arabic ones
   async function pdf(l, langs) {
-    const all = [];
-    for (const g of langs) all.push(...await pdfPages(l, g));
-    return pdfFile(all, 595.28, 841.89);
+    const all = [], fields = [];
+    for (const g of langs) { const ps = await pdfPages(l, g); if (ps.field) fields.push({...ps.field, page: all.length + ps.field.page}); all.push(...ps); }
+    return pdfFile(all, 595.28, 841.89, fields);
   }
   // a minimal PDF: one page per image, each image filling its page
-  function pdfFile(imgs, PW, PH) {
+  // fields: text boxes to type into ({page, x, y, w, h, rtl, name}, in points from the top left), as a PDF form
+  function pdfFile(imgs, PW, PH, fields = []) {
     const enc = new TextEncoder(), parts = [], offs = []; let len = 0;
     const add = x => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; };
     const obj = (id, f) => { offs[id] = len; add(`${id} 0 obj\n`); f(); add('\nendobj\n'); };
+    const u16 = t => '<FEFF' + [...String(t)].map(ch => { const k = ch.codePointAt(0); return k > 0xffff ? '' : k.toString(16).toUpperCase().padStart(4, '0'); }).join('') + '>';
+    const font = 3 + imgs.length * 3, fid = q => font + 1 + q * 2;   // after the pages: the font, then each field and its empty look
     add('%PDF-1.4\n');
-    obj(1, () => add('<< /Type /Catalog /Pages 2 0 R >>'));
+    obj(1, () => add(`<< /Type /Catalog /Pages 2 0 R${fields.length ? ` /AcroForm << /Fields [${fields.map((_, q) => `${fid(q)} 0 R`).join(' ')}] /NeedAppearances true /DA (/Helv 11 Tf 0.07 0.1 0.18 rg) /DR << /Font << /Helv ${font} 0 R >> >> >>` : ''} >>`));
     obj(2, () => add(`<< /Type /Pages /Kids [${imgs.map((_, i) => `${3 + i * 3} 0 R`).join(' ')}] /Count ${imgs.length} >>`));
     imgs.forEach((im, i) => {
-      const p = 3 + i * 3, cs = `q ${PW} 0 0 ${PH} 0 0 cm /Im${i} Do Q`;
-      obj(p, () => add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /Im${i} ${p + 1} 0 R >> >> /Contents ${p + 2} 0 R >>`));
+      const p = 3 + i * 3, cs = `q ${PW} 0 0 ${PH} 0 0 cm /Im${i} Do Q`, an = fields.map((fd, q) => fd.page === i ? `${fid(q)} 0 R` : '').filter(Boolean);
+      obj(p, () => add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /Im${i} ${p + 1} 0 R >> >> /Contents ${p + 2} 0 R${an.length ? ` /Annots [${an.join(' ')}]` : ''} >>`));
       obj(p + 1, () => { add(`<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.bytes.length} >>\nstream\n`); add(im.bytes); add('\nendstream'); });
       obj(p + 2, () => add(`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`));
     });
-    const xref = len, total = 3 + imgs.length * 3;
+    if (fields.length) {
+      obj(font, () => add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'));
+      fields.forEach((fd, q) => {
+        const r = [fd.x, PH - fd.y - fd.h, fd.x + fd.w, PH - fd.y].map(v => v.toFixed(2)).join(' '), ap = '/Tx BMC EMC';
+        // a multi-line text field (Ff 4096), with no border of its own: the drawn box and lines show where it is
+        obj(fid(q), () => add(`<< /Type /Annot /Subtype /Widget /FT /Tx /T (notes${q + 1}) /TU ${u16(fd.name)} /Ff 4096 /F 4 /Rect [${r}] /P ${3 + fd.page * 3} 0 R /Q ${fd.rtl ? 2 : 0} /V () /DA (/Helv 11 Tf 0.07 0.1 0.18 rg) /MK << >> /Border [0 0 0] /AP << /N ${fid(q) + 1} 0 R >> >>`));
+        obj(fid(q) + 1, () => add(`<< /Type /XObject /Subtype /Form /BBox [0 0 ${fd.w.toFixed(2)} ${fd.h.toFixed(2)}] /Resources << /Font << /Helv ${font} 0 R >> >> /Length ${ap.length} >>\nstream\n${ap}\nendstream`));
+      });
+    }
+    const xref = len, total = offs.length;
     add(`xref\n0 ${total}\n0000000000 65535 f \n${offs.slice(1).map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
     return new Blob(parts, {type: 'application/pdf'});
   }
 
-  // ---- the picture: a phone-shaped image of the night, to keep or send ----
+  // ---- the picture: a phone-shaped image of the night, to keep or send, in the site's night look ----
   async function png(l, lang) {
-    const D = model(l, lang), {A, n, sky} = D; await fontsReady(A);
-    const WW = 540, HH = 960, S = 2, pad = 40, cv = document.createElement('canvas'); cv.width = WW * S; cv.height = HH * S;
+    const D = model(l, lang), {A, n, sky} = D; await fontsReady();
+    const WW = 540, HH = 960, S = 2, pad = 34, iw = WW - 2 * pad, cv = document.createElement('canvas'); cv.width = WW * S; cv.height = HH * S;
     const c = cv.getContext('2d'); c.scale(S, S); const P = pen(c, A, WW), f = t => t ? hm(t, n.pl) : '—', T = (en, a) => A ? a : en;
-    const g = c.createRadialGradient(WW / 2, 0, 20, WW / 2, 0, HH); g.addColorStop(0, '#1b2747'); g.addColorStop(0.55, '#0c1221'); g.addColorStop(1, '#060a14');
+    const INK = '#f3f5f9', MUTED = '#a9b3c6', ACCENT = '#9dbdf0', GOLD = '#e3c27c', PANEL = 'rgba(13,20,38,.86)', LINE = 'rgba(255,255,255,.09)';
+    c.fillStyle = '#060a14'; c.fillRect(0, 0, WW, HH);
+    const g = c.createRadialGradient(WW * 0.3, -40, 10, WW * 0.3, -40, HH * 0.85); g.addColorStop(0, 'rgba(38,56,102,.55)'); g.addColorStop(1, 'rgba(6,10,20,0)');
     c.fillStyle = g; c.fillRect(0, 0, WW, HH);
-    // a few faint stars, always the same
-    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    for (let i = 0; i < 90; i++) { c.globalAlpha = 0.15 + rnd() * 0.5; c.fillStyle = '#e5e9f2'; c.beginPath(); c.arc(rnd() * WW, rnd() * HH * 0.9, rnd() * 1.1 + 0.2, 0, 7); c.fill(); }
-    c.globalAlpha = 1;
-    // the stops, measured to fit: the text shrinks if there are many
-    const items = D.stops.map(st => ({t: f(st.t), names: st.rows.map(r => r.name.replace(/ /g, '\u00a0')).join(' · '), where: st.rows[0] ? whereTxt(st.rows[0], A) : ''}));
-    const room = HH - 300 - 60;
-    let k = 1.7; const height = kk => items.reduce((a, it) => { P.font('body', 23 * kk, 700); return a + (D.timed ? 19 * kk : 4 * kk) + P.wrap(it.names, WW - 2 * pad - 26).length * 27 * kk + (it.where ? 21 * kk : 0) + 14 * kk; }, 0);
-    while (k > 0.5 && height(k) > room) k -= 0.05;
+    P.stars(0, 0, WW, HH, 130, '#f3f5f9', 7);
     let y = pad;
-    c.fillStyle = '#e5e9f2'; P.font('disp', 22); P.put('Sky Guide', pad, WW - 2 * pad, y + 18, 'start');
-    c.fillStyle = '#d9ad5c'; P.font(A ? 'body' : 'mono', A ? 15 : 12, 500); P.put(dayTxt(n, A, {day: 'numeric', month: 'short', year: 'numeric'}), pad, WW - 2 * pad, y + 16, 'end');
-    y += 62; c.fillStyle = '#e5e9f2'; P.font('disp', A ? 36 : 42, A ? 700 : 400);
-    const tl = P.wrap(D.title, WW - 2 * pad).slice(0, 2); tl.forEach((t, q) => P.put(t, pad, WW - 2 * pad, y + q * 46, 'start')); y += (tl.length - 1) * 46 + 32;
-    c.fillStyle = '#9aa4ba'; P.font('body', 18); P.put(`${A ? n.pl.ar : n.pl.en}${!D.stops.length ? '' : D.timed ? ` · ${f(D.stops[0].t)} – ${f(D.stops[D.stops.length - 1].end)}` : ` · ${T('positions at', 'المواقع الساعة')} ${f(D.at)}`}`, pad, WW - 2 * pad, y, 'start');
-    y += 30; P.font(A ? 'body' : 'mono', A ? 15 : 12, 500);
-    P.put(`${T('DARK', 'الظلام')} ${f(sky.dark)}   ${T('MOON', 'القمر')} ${moonTxt(sky, n, A)}   ${T('SUNRISE', 'الشروق')} ${f(sky.sunrise)}`, pad, WW - 2 * pad, y, 'start');
-    y += 34;
-    const lineX = A ? WW - pad - 6 : pad + 6;
-    c.strokeStyle = 'rgba(217,173,92,.35)'; c.lineWidth = 2; c.beginPath(); c.moveTo(lineX, y); c.lineTo(lineX, Math.min(HH - 70, y + height(k))); c.stroke();
-    items.forEach(it => {
-      c.fillStyle = '#d9ad5c'; c.shadowColor = '#d9ad5c'; c.shadowBlur = 8; c.beginPath(); c.arc(lineX, y + 8 * k, 5 * k, 0, 7); c.fill(); c.shadowBlur = 0;
-      if (D.timed) { P.font('mono', 14 * k, 500); P.put(it.t, pad + 22, WW - 2 * pad - 22, y + 13 * k, 'start'); y += 19 * k; } else y += 4 * k;
-      c.fillStyle = '#e5e9f2'; P.font('body', 23 * k, 700); P.wrap(it.names, WW - 2 * pad - 26).forEach(t => { y += 25 * k; P.put(t, pad + 22, WW - 2 * pad - 22, y, 'start'); }); y += 2 * k;
-      if (it.where) { c.fillStyle = '#9aa4ba'; P.font('body', 17 * k); y += 21 * k; P.put(it.where, pad + 22, WW - 2 * pad - 22, y, 'start'); }
-      y += 14 * k;
+    // the top line: the mark and the name, and the date in a pill
+    P.logo(pad, y, 28); c.fillStyle = INK; P.font('disp', 19, 500); P.put(brandOf(A), pad + 38, 220, y + 20, 'start');
+    const day = dayTxt(n, A, {day: 'numeric', month: 'short', year: 'numeric'}); P.font('body', 13, 400); const dw = c.measureText(day).width + 28;
+    P.box(WW - pad - dw, y - 1, dw, 30, 15, 'rgba(243,245,249,.08)', LINE, 1); c.fillStyle = INK; P.put(day, WW - pad - dw, dw, y + 19, 'center');
+    y += 70;
+    c.fillStyle = GOLD; P.font('body', A ? 15 : 13.5, 500); P.put(T('Observing schedule', 'جدول الرصد'), pad, iw, y, 'start'); y += 10;
+    c.fillStyle = INK; P.font('disp', A ? 34 : 38, 500);
+    const tw = P.wrap(D.title, iw), tl = tw.slice(0, 2); if (tw.length > 2) { let t = tl[1]; while (t && c.measureText(t + '…').width > iw) t = t.replace(/\s*\S+$/, ''); tl[1] = t + '…'; }
+    tl.forEach(t => { y += A ? 46 : 44; P.put(t, pad, iw, y, 'start'); });
+    y += 32; c.fillStyle = MUTED; P.font('body', 16, 300);
+    P.put(`${A ? n.pl.ar : n.pl.en}${!D.stops.length ? '' : D.timed ? ` · ${f(D.stops[0].t)} – ${f(D.stops[D.stops.length - 1].end)}` : ` · ${T('positions at', 'المواقع الساعة')} ${f(D.at)}`}`, pad, iw, y, 'start');
+    y += 20;
+    // the night at a glance, in one rounded panel
+    const facts = [[T('Dark from', 'الظلام التام'), f(sky.dark)], [T('Moon', 'القمر'), moonTxt(sky, n, A)], [T('Sunrise', 'الشروق'), f(sky.sunrise)]], fw = [0.28, 0.44, 0.28];
+    P.box(pad, y, iw, 66, 18, PANEL, LINE, 1);
+    let fx = pad;
+    facts.forEach(([k, v], i) => {
+      const w = iw * fw[i];
+      if (i) { c.strokeStyle = LINE; c.lineWidth = 1; c.beginPath(); const xx = A ? WW - fx : fx; c.moveTo(xx, y + 14); c.lineTo(xx, y + 52); c.stroke(); }
+      c.fillStyle = MUTED; P.font('body', 12.5, 300); P.put(k, fx + 16, w - 26, y + 26, 'start');
+      c.fillStyle = INK; P.font('body', i === 1 ? 14 : 17, 500); P.put(v, fx + 16, w - 26, y + 49, 'start');
+      fx += w;
     });
-    c.fillStyle = '#9aa4ba'; P.font('body', 14); P.put(T(`Times for ${n.pl.en}`, `الأوقات بتوقيت ${n.pl.ar}`), pad, WW - 2 * pad, HH - 34, 'start');
-    c.fillStyle = '#e5e9f2'; P.put('yousef-ay12.github.io/SkyGuide', pad, WW - 2 * pad, HH - 34, 'end');
+    y += 66 + 18;
+    // the stops, one rounded card each, measured to fit: the text shrinks if there are many, and a long schedule takes two columns
+    const items = D.stops.map(st => ({k: st.k, t: f(st.t), names: st.rows.map(r => r.name.replace(/ /g, '\u00a0')).join(' · '), where: st.rows[0] ? whereTxt(st.rows[0], A) : ''}));
+    const room = HH - y - 60, gap = 10;
+    const cardH = (it, k, w) => { P.font('body', 21 * k, 500); return 50 * k + P.wrap(it.names, w - 36 * k).length * 27 * k + (it.where ? 22 * k : 0); };
+    const colsOf = nc => { const per = Math.ceil(items.length / nc); return Array.from({length: nc}, (_, q) => items.slice(q * per, (q + 1) * per)); };
+    const height = (k, nc) => { const w = nc > 1 ? (iw - gap) / 2 : iw; return Math.max(0, ...colsOf(nc).map(cl => cl.reduce((a, it) => a + cardH(it, k, w) + gap * k, 0))); };
+    let nc = 1, k = 1.25; while (k > 0.75 && height(k, 1) > room) k -= 0.05;
+    if (height(k, 1) > room) { nc = 2; k = 1; while (k > 0.45 && height(k, 2) > room) k -= 0.05; }
+    const cw = nc > 1 ? (iw - gap) / 2 : iw, y0 = y; let left = 0;
+    colsOf(nc).forEach((cl, q) => {
+      const x0 = pad + q * (cw + gap); y = y0;
+      cl.forEach(it => {
+        const h = cardH(it, k, cw), ip = 18 * k; if (y + h > HH - 56) { left++; return; }
+        P.box(x0, y, cw, h, 20 * k, PANEL, LINE, 1);
+        let yy = y + ip + 12 * k;
+        c.fillStyle = MUTED; P.font('body', 13 * k, 400); const lab = `${T('Stop', 'المحطة')} ${it.k + 1}`; P.put(lab, x0 + ip, cw - 2 * ip, yy, 'start');
+        if (D.timed) { const lw = c.measureText(lab).width; c.fillStyle = GOLD; P.font('body', 14 * k, 500); P.put(it.t, x0 + ip + lw + 10 * k, 120, yy, 'start'); }
+        c.fillStyle = INK; P.font('body', 21 * k, 500); P.wrap(it.names, cw - 2 * ip).forEach(t => { yy += 27 * k; P.put(t, x0 + ip, cw - 2 * ip, yy, 'start'); });
+        if (it.where) { c.fillStyle = /°/.test(it.where) ? ACCENT : MUTED; P.font('body', 15 * k, 300); yy += 22 * k; P.put(it.where, x0 + ip, cw - 2 * ip, yy, 'start'); }
+        y += h + gap * k;
+      });
+    });
+    if (left) { c.fillStyle = MUTED; P.font('body', 13, 400); P.put(A ? `و${left} محطات أخرى في ملف PDF` : `+ ${left} more ${left === 1 ? 'stop' : 'stops'} in the PDF`, pad, iw, HH - 56, 'start'); }
+    c.fillStyle = MUTED; P.font('body', 13, 300); P.put(T(`Times for ${n.pl.en}`, `الأوقات بتوقيت ${n.pl.ar}`), pad, iw, HH - 30, 'start');
+    c.fillStyle = INK; P.font('body', 13, 400); P.put('yousef-ay12.github.io/SkyGuide', pad, iw, HH - 30, 'end');
     return await new Promise(res => cv.toBlob(res, 'image/png'));
   }
 
@@ -498,6 +608,18 @@ const SCHED = (() => {
       const it = l.items.find(x => idOf(x) === t.dataset.snote), fit = () => { t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }; fit();
       t.addEventListener('input', () => { if (!it) return; it.note = t.value.slice(0, 2000); fit(); clearTimeout(t._h); t._h = setTimeout(() => AG.save(), 300); });
     });
+    { // the notes box: fold, type, clear
+      const sec = card.querySelector('.sch-pnotes');
+      if (sec) {
+        const fb = sec.querySelector('[data-snfold]'), ta = sec.querySelector('[data-spnotes]'), sm = sec.querySelector('[data-snsum]'), cl = sec.querySelector('[data-snclear]'), L = (en, a) => ar() ? a : en;
+        const fit = () => { ta.style.height = 'auto'; ta.style.height = Math.max(ta.scrollHeight + 2, 96) + 'px'; };
+        const show = () => { sm.textContent = notesSum(sc, L); cl.hidden = !sc.notes; };
+        fb.addEventListener('click', () => { sc.notesOpen = !sc.notesOpen; fb.setAttribute('aria-expanded', sc.notesOpen); sec.classList.toggle('folded', !sc.notesOpen); AG.save(); if (sc.notesOpen) { fit(); ta.focus(); } });
+        ta.addEventListener('input', () => { sc.notes = ta.value.slice(0, 2000); fit(); show(); clearTimeout(ta._h); ta._h = setTimeout(() => AG.save(), 300); });
+        cl.addEventListener('click', () => { sc.notes = ''; ta.value = ''; fit(); show(); AG.save(); ta.focus(); });
+        if (sc.notesOpen) fit();
+      }
+    }
     const tm = card.querySelector('[data-stimes]'); if (tm) tm.addEventListener('change', () => { sc.times = tm.checked; re(); });
     card.querySelectorAll('[data-sadd]').forEach(s => s.addEventListener('change', () => { if (s.value) { sc.stops[+s.dataset.sadd].ids.push(s.value); re(); } }));
     card.querySelectorAll('[data-smove]').forEach(b => b.addEventListener('click', () => { const k = +b.dataset.smove, j = k + +b.dataset.d; if (j < 0 || j >= sc.stops.length) return; [sc.stops[k], sc.stops[j]] = [sc.stops[j], sc.stops[k]]; re(); }));

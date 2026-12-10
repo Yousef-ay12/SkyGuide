@@ -149,3 +149,10 @@ span.hm-eb { display: block; }
 @media (max-width: 560px) { .tn-kpis { gap: 8px; } .tn-kpis > div { padding: 12px 12px; } .tn-kpis b { font-size: 19px; } }
 .hr-ld { stroke: var(--muted); stroke-opacity: .6; stroke-width: 1; }
 .fl-n, .fl-v { paint-order: stroke; stroke: color-mix(in srgb, var(--ink) 5%, var(--panel)); stroke-width: 7px; stroke-linejoin: round; }
+
+/* My night schedule: the notes box for the PDF, folded like a stop */
+.sch-pnotes .sch-opt { font-size: 14px; font-weight: 300; color: var(--muted); }
+.sch-pnotes .sch-pnhint { font-size: 15px; margin: 4px 0 6px; }
+.sch-pnotes .agnote { min-height: 96px; border-style: solid; border-radius: var(--r-in, 14px); padding: 10px 12px; }
+.sch-pnbar { display: flex; justify-content: flex-end; margin-top: 4px; }
+.sch-pnbar [hidden] { display: none; }
