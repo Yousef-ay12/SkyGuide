@@ -570,8 +570,8 @@ function figsHTML(p, lang) {
     const alt = (P, m) => { const ms = Date.UTC(Y, m, 15, 21) - P.tz * 36e5, h = (lst(ms, P.lon) - ra) * R; return Math.asin(Math.sin(dec * R) * Math.sin(P.lat * R) + Math.cos(dec * R) * Math.cos(P.lat * R) * Math.cos(h)) / R; };
     let P1; try { P1 = placeObj(); } catch (e) { P1 = null; }
     if (P1) {
-      const other = (CALD.places || []).find(x => x.en === (P1.lat < 0 ? 'Riyadh' : 'Johannesburg'));
-      const rows = [P1, other].filter(Boolean).map(P => { const a = Array.from({length: 12}, (_, m) => alt(P, m));
+      // only the place chosen in the site (it used to add a comparison place from the other half of the world)
+      const rows = [P1].map(P => { const a = Array.from({length: 12}, (_, m) => alt(P, m));
         return `<div class="fw-row"><span class="fw-p">${esc(ar ? (P.ar || P.en) : P.en)}</span><div class="fw-bars">${a.map((v, m) => `<span title="${Math.round(v)}°"><i style="height:${Math.max(0, v / 90 * 100).toFixed(0)}%;opacity:${(0.35 + 0.65 * Math.max(0, v) / 90).toFixed(2)}"></i></span>`).join('')}</div></div>`; }).join('');
       const months = [0, 3, 6, 9].map(m => `<span>${esc(fmtD(Date.UTC(Y, m, 15), lang, {month: ar ? 'long' : 'short'}))}</span>`).join('');
       out.push(`<figure class="fg-when"><figcaption><span class="sect-lbl">${ar ? 'متى تنظر إليها' : 'When to look'}</span><span class="fg-u">${ar ? 'ارتفاعها في التاسعة مساءً، منتصف كل شهر' : 'Height at 9 pm, mid-month'}</span></figcaption>${rows}<div class="fw-m">${months}</div></figure>`);
