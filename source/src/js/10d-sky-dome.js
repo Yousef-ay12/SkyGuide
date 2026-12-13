@@ -17,9 +17,14 @@ const DOME = (() => {
   const PL = [['mercury', 'Mercury', 'عطارد', '#d8c8b0'], ['venus', 'Venus', 'الزهرة', '#fff4d6'], ['mars', 'Mars', 'المريخ', '#ff9a6e'], ['jupiter', 'Jupiter', 'المشتري', '#ffe7b8'], ['saturn', 'Saturn', 'زحل', '#f2dda6']];
   // the International Space Station (05c-iss.js): a dot with a short dashed line for the last 4 minutes and a solid one for the next 4
   const ISSN = () => ar() ? 'محطة الفضاء' : 'ISS';
+  const SPD = {slow: {step: 0.05, en: 'Slow', ar: 'بطيء'}, mid: {step: 0.5, en: 'Medium', ar: 'متوسط'}, fast: {step: 4, en: 'Fast', ar: 'سريع'}};
+  // the speed of Play: what the person picked, or slow when the ISS is selected and fast otherwise
+  const speed = () => v.spd || (v.sel && v.sel.k === 'iss' ? 'slow' : 'fast');
+  function spdUI() { const b = el && el.querySelector('.dm-spd'); if (!b) return; b.hidden = !playT; const sp = SPD[speed()];
+    const tx = ar() ? sp.ar : sp.en; if (b.textContent === tx) return; b.textContent = tx; b.setAttribute('aria-label', (ar() ? 'السرعة: ' : 'Speed: ') + (ar() ? sp.ar : sp.en)); }
   function issLayer(c, P, ms, dpr, rd) {
     if (!v.planets || typeof ISS === 'undefined' || !ISS.ready(ms)) return;
-    if (playT && !(v.sel && v.sel.k === 'iss')) return;
+    if (playT && speed() === 'fast' && !(v.sel && v.sel.k === 'iss')) return;
     const p = place(), q = ISS.look(ms, p); if (!q) return;
     const col = rd ? '#ff6a55' : q.seen ? '#f3f5f9' : '#8f9bb3';
     c.save(); c.strokeStyle = col; c.lineWidth = 1.3 * dpr; c.lineCap = 'round';
@@ -227,6 +232,7 @@ const DOME = (() => {
     more.push([ar() ? 'المرور المرئي التالي' : 'Next visible pass', nx ? [day(nx.start), fmtT(mins(nx.start) % 1440), `${ar() ? 'من' : 'from the'} ${L.dirs[Math.round(nx.a0.az / 45) % 8]}`].join(ar() ? '، ' : ', ') : (ar() ? 'لا شيء في الأيام الخمسة القادمة' : 'None in the next 5 days')]);
   }
   function info() {
+    spdUI();   // the automatic speed follows what is selected
     const box = el.querySelector('.dm-info'), s = v.sel, L = t(); box.hidden = !s; if (!s) return;
     let title = '', sub = '', page = '';
     if (s.type === 'con') { title = conName(s.k); sub = v.cu === 's' ? L.sufi : L.con; page = byKey[s.k] ? s.k : ''; }
@@ -292,6 +298,7 @@ const DOME = (() => {
       <div class="dm-bar"><label class="dm-date">${ic('<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>')}<span class="dm-dv dm-wide"></span><input type="date" class="dm-d" aria-label="Date"></label>
         <div class="dm-tm"><b class="dm-tv"></b><input type="range" class="dm-t" min="1020" max="1800" step="5" aria-label="Time"></div>
         <button type="button" class="dm-b" data-dm="play" aria-pressed="false" aria-label="${L.play}">${ic('<path d="M7 5l12 7-12 7z" fill="currentColor"/>')}</button>
+        <button type="button" class="dm-b dm-spd" data-dm="spd" hidden></button>
         <button type="button" class="dm-b dm-wide" data-dm="now">${L.now}</button>
         <button type="button" class="dm-b" data-dm="lay" aria-expanded="false">${ic('<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>')}<span class="dm-wide">${L.layers}</span></button>
         <button type="button" class="dm-b dm-ptb" data-dm="pt">${ic('<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M12 7.5l1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.3-2.4 1.3.5-2.6-1.9-1.8 2.6-.4z"/>')}<span class="dm-wide">${L.point}</span></button></div></div>`;
@@ -342,7 +349,8 @@ const DOME = (() => {
       else if (a === 'all') { v.z = 1; v.px = 0; v.py = 0; draw(); }
       else if (a === 'ix') { v.sel = null; draw(); }
       else if (a === 'now') { setNow(); syncTime(); draw(); }
-      else if (a === 'play') { if (playT) { clearInterval(playT); playT = null; b.setAttribute('aria-pressed', 'false'); } else { b.setAttribute('aria-pressed', 'true'); playT = setInterval(() => { v.mins += v.sel && v.sel.k === 'iss' ? 0.05 : 4; if (v.mins > 1800) v.mins = 1020; syncTime(); draw(); }, 50); /* with the ISS selected, the night plays at about 60 times real speed: it crosses the sky in minutes */ } }
+      else if (a === 'spd') { const k = Object.keys(SPD); v.spd = k[(k.indexOf(speed()) + 1) % k.length]; spdUI(); }
+      else if (a === 'play') { if (playT) { clearInterval(playT); playT = null; b.setAttribute('aria-pressed', 'false'); spdUI(); } else { b.setAttribute('aria-pressed', 'true'); spdUI(); playT = setInterval(() => { v.mins += SPD[speed()].step; if (v.mins > 1800) v.mins = 1020; syncTime(); draw(); }, 50); /* with the ISS selected, the night plays at about 60 times real speed: it crosses the sky in minutes */ } }
       else if (a === 'lay') { const p = el.querySelector('.dm-lay'); p.hidden = !p.hidden; b.setAttribute('aria-expanded', !p.hidden); }
       else if (a === 'open') { const k = b.dataset.k; close(); state.con = k; if (state.cul === 'astro' || TOOL_TABS.has(state.cul)) state.cul = 'science'; if (!hasLore(state.con, state.cul)) state.cul = 'science'; buildList(document.getElementById('q').value); render(); window.scrollTo({top: 0}); }
       else if (a === 'pt') { const k = b.dataset.k || ''; close(); PSKY.open(k); }
@@ -380,7 +388,7 @@ const DOME = (() => {
   }
   function close() {
     if (!el) return; if (playT) { clearInterval(playT); playT = null; } if (ro) { ro.disconnect(); ro = null; }
-    el.remove(); el = null; cv = null; v.sel = null; v.z = 1; v.px = 0; v.py = 0; document.documentElement.classList.remove('dome-open'); document.removeEventListener('keydown', key);
+    el.remove(); el = null; cv = null; v.sel = null; v.spd = null; v.z = 1; v.px = 0; v.py = 0; document.documentElement.classList.remove('dome-open'); document.removeEventListener('keydown', key);
     if (back && back.focus && back !== document.body) back.focus({preventScroll: true});
   }
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-dome]'); if (b) open(); });

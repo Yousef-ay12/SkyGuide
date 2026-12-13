@@ -179,3 +179,8 @@ span.hm-eb { display: block; }
 .ps-fnow { margin: 0; font-size: 13.5px; color: #c9d5ea; text-align: center; } .ps-fnow:empty { display: none; }
 .ps-fclr { align-self: center; font: inherit; font-size: 13.5px; padding: 6px 14px; border-radius: 999px; border: 1px solid #ffffff30; background: #0d1426cc; color: #e8edf7; cursor: pointer; }
 .psky:has(.ps-find:not([hidden])) .ps-target { display: none; }
+
+/* Sky map: the speed of Play, shown while it plays */
+.dm-spd { font-size: 14px; padding: 0 12px; background: rgba(255,255,255,.1); white-space: nowrap; }
+.dm-spd[hidden] { display: none; }
+@media (max-width: 560px) { .dm-bar:has(.dm-spd:not([hidden])) .dm-t { display: none; } }   /* on a phone, room for the speed while it plays */
