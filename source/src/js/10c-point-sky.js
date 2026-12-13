@@ -93,6 +93,16 @@ const PSKY = (() => {
     const m = SKY.moon(tNow); add('moon', 'Moon', 'القمر', m.ra, m.dec, -10, '#f2efe6', {illum: m.illum, waxing: m.waxing});
     [['mercury', 'Mercury', 'عطارد', '#c9b8a0'], ['venus', 'Venus', 'الزهرة', '#fff4d6'], ['mars', 'Mars', 'المريخ', '#ff8a5c'], ['jupiter', 'Jupiter', 'المشتري', '#ffe2b0'], ['saturn', 'Saturn', 'زحل', '#f1d58c']]
       .forEach(([id, en, a, col]) => { const p = SKY.planet(id, tNow); add(id, en, a, p.ra, p.dec, p.mag, col); });
+    issPos();
+  }
+  // the International Space Station: it crosses the sky in minutes, so it is moved every second, not every 20 seconds like the rest
+  let issT = 0;
+  function issPos() {
+    issT = Date.now(); bodies = bodies.filter(b => b.id !== 'iss');
+    if (typeof ISS === 'undefined' || !ISS.ready(issT)) return;
+    const q = ISS.look(issT, placeObj()); if (!q) return;
+    const a = q.alt * D2R, z = q.az * D2R;
+    bodies.push({id: 'iss', en: 'ISS', ar: 'محطة الفضاء', v: [Math.cos(a) * Math.sin(z), Math.cos(a) * Math.cos(z), Math.sin(a)], mag: q.seen ? q.mag : 4, col: q.seen ? '#f3f5f9' : '#8f9bb3'});
   }
   const norm = a => ((a % 360) + 360) % 360;
   function eq2h(ra, dec, lst, sp, cp) {
@@ -249,7 +259,7 @@ const PSKY = (() => {
   }
   function frame() {
     raf = 0; if (!el) return;
-    if (Date.now() - lastPos > 20000) { positions(); placeLine(); }
+    if (Date.now() - lastPos > 20000) { positions(); placeLine(); } else if (Date.now() - issT > 1000) issPos();
     const cam = steady(camera()), r = cam.r, u = cam.u, f = cam.f;
     const k = (Hh / 2) / Math.tan(fov / 2 * D2R), cx = W / 2, cy = Hh / 2;
     const P = (e, n, up) => { const z = e * f[0] + n * f[1] + up * f[2]; if (z <= 0.05) return null; return [cx + k * (e * r[0] + n * r[1] + up * r[2]) / z, cy - k * (e * u[0] + n * u[1] + up * u[2]) / z, z]; };
@@ -437,10 +447,11 @@ const PSKY = (() => {
     const v = tVec(centres); if (!v) { put(tg, 'hidden', true); put(arrow, 'hidden', true); return; }
     const p = P(...v), name = tName();
     const below = v[2] < -0.05;
+    const lowTxt = () => target.id === 'iss' ? issLow() : T(`${name} is below the horizon now.`, `${name} تحت الأفق الآن.`);
     if (on(p, -30)) {
       const centred = Math.hypot(p[0] - W / 2, p[1] - Hh / 2) < Math.min(W, Hh) * 0.09;
       put(tg, 'hidden', !below && !centred); tg.classList.toggle('found', centred && !below);
-      if (below) put(tg, 'textContent', T(`${name} is below the horizon now.`, `${name} تحت الأفق الآن.`)); else if (centred) put(tg, 'textContent', T(`You are pointing at ${name}`, `أنت تشير إلى ${name}`));
+      if (below) put(tg, 'textContent', lowTxt()); else if (centred) put(tg, 'textContent', T(`You are pointing at ${name}`, `أنت تشير إلى ${name}`));
       put(arrow, 'hidden', true); return;
     }
     tg.classList.remove('found');
@@ -448,10 +459,55 @@ const PSKY = (() => {
     const taz = norm(Math.atan2(v[0], v[1]) * R2D), talt = Math.asin(v[2]) * R2D;
     let d = norm(taz - fc.az); if (d > 180) d -= 360;
     const turn = Math.abs(d) > 20 ? (d > 0 ? T('turn right', 'استدر يمينًا') : T('turn left', 'استدر يسارًا')) : (talt > fc.alt ? T('look higher', 'ارفع الهاتف') : T('look lower', 'اخفض الهاتف'));
-    put(tg, 'hidden', false); put(tg, 'textContent', below ? T(`${name} is below the horizon now.`, `${name} تحت الأفق الآن.`) : `${name}: ${turn}`);
+    put(tg, 'hidden', false); put(tg, 'textContent', below ? lowTxt() : `${name}: ${turn}`);
     const ang = Math.abs(d) > 20 ? (d > 0 ? 0 : 180) : (talt > fc.alt ? -90 : 90), R = Math.min(W, Hh) / 2 - 46;
     put(arrow, 'hidden', below); put(arrow.style, 'transform', `translate(-50%, -50%) rotate(${ang}deg)`);
     put(arrow.style, 'left', (W / 2 + R * Math.cos(ang * D2R)) + 'px'); put(arrow.style, 'top', (Hh / 2 + R * Math.sin(ang * D2R)) + 'px');
+  }
+  // the ISS below the horizon: its next visible pass (worked out once a minute)
+  let issLowC = {};
+  function issLow() {
+    const now = Date.now(), k = Math.floor(now / 6e4) + (ar() ? 'a' : 'e'); if (issLowC.k === k) return issLowC.t;
+    const p = placeObj(), nx = ISS.passes(p, now, 5)[0], dirs = ar() ? ['الشمال', 'الشمال الشرقي', 'الشرق', 'الجنوب الشرقي', 'الجنوب', 'الجنوب الغربي', 'الغرب', 'الشمال الغربي'] : ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
+    let t = T('The ISS is below the horizon now.', 'محطة الفضاء تحت الأفق الآن.');
+    if (nx) { const d = new Date(nx.start + p.tz * 36e5), hm = String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0'), day = fmtD(nx.start + p.tz * 36e5, ar() ? 'ar' : 'en', {weekday: 'short', day: 'numeric', month: 'short'});
+      t += ' ' + T(`Next visible: ${day}, ${hm}, from the ${dirs[Math.round(nx.a0.az / 45) % 8]}.`, `تُرى المرة القادمة: ${day}، ${hm}، من ${dirs[Math.round(nx.a0.az / 45) % 8]}.`); }
+    issLowC = {k, t}; return t;
+  }
+  // ---- search: pick what to find, and the arrow shows the way ----
+  let FL = null;
+  function findList() {
+    if (FL) return FL; FL = [];
+    Object.keys(byKey).forEach(k => { const b = byKey[k]; if (b && b.latin) FL.push({l: b.latin, a: b.ar || '', s: k, t: T('Constellation', 'كوكبة')}); });
+    [['sun', 'Sun', 'الشمس'], ['moon', 'Moon', 'القمر'], ['mercury', 'Mercury', 'عطارد'], ['venus', 'Venus', 'الزهرة'], ['mars', 'Mars', 'المريخ'], ['jupiter', 'Jupiter', 'المشتري'], ['saturn', 'Saturn', 'زحل']]
+      .forEach(([k, en, a]) => FL.push({l: en, a, s: 'body:' + k, t: k === 'sun' || k === 'moon' ? '' : T('Planet', 'كوكب')}));
+    FL.push({l: 'ISS (International Space Station)', a: 'محطة الفضاء الدولية', s: 'body:iss', t: T('Space station', 'محطة فضاء')});
+    for (const [i, nm] of D.NM) { if (D.M[i] > 3.5) break; if (D.sn[nm[0]]) FL.push({l: nm[0], a: nm[1] || '', s: 'star:' + nm[0], t: T('Star', 'نجم')}); }
+    Object.entries(D.dso).forEach(([id, x]) => { if (x[2]) FL.push({l: x[2], a: '', s: `dso:${id}|${x[2]}`, t: T('Deep sky', 'جرم عميق')}); });
+    return FL;
+  }
+  function setTarget(spec) {
+    target = parseTarget(spec); const n = el.querySelector('.ps-note');
+    if (faint) { n.hidden = false; n.textContent = T('That star is too faint for this view, so it shows its constellation instead.', 'هذا النجم أخفت من أن يظهر هنا، فيُريك كوكبته بدلًا منه.'); }
+    else if (target && target.id === 'sun') { n.hidden = false; n.textContent = T('Never look at the Sun, with or without binoculars or a telescope: it can blind you. Use the screen only.', 'لا تنظر إلى الشمس أبدًا، بعينك أو بمنظار أو تلسكوب، فقد تُصاب بالعمى. استخدم الشاشة فقط.'); }
+    else n.hidden = true;
+    if (target && mode !== 'sensor') {   // dragging: turn the view to it
+      const c = target.kind === 'con' ? D.cul[cul()][target.key] : null, t0 = c ? centreOf(c) : tVec({});
+      if (t0 && t0[2] > -0.05) { const m = Math.hypot(...t0); view.az = norm(Math.atan2(t0[0], t0[1]) * R2D); view.alt = Math.max(5, Math.asin(t0[2] / m) * R2D); }
+    }
+    findUI(); draw();
+  }
+  function findUI() {
+    const f = el.querySelector('.ps-find'), q = f.querySelector('input'), ul = f.querySelector('ul'), clr = f.querySelector('[data-ps=fclr]');
+    clr.hidden = !target; f.querySelector('.ps-fnow').textContent = target ? T(`Finding: ${tName()}`, `تبحث عن: ${tName()}`) : '';
+    return {f, q, ul};
+  }
+  function bindFind() {
+    const {f, q, ul} = findUI();
+    q.addEventListener('input', () => { const raw = q.value.trim(), lo = raw.toLowerCase(); if (!lo) { ul.hidden = true; return; }
+      const L = findList(), r = L.filter(x => x.l.toLowerCase().includes(lo) || (x.a && x.a.includes(raw))).sort((a, b) => (a.l.toLowerCase().startsWith(lo) ? 0 : 1) - (b.l.toLowerCase().startsWith(lo) ? 0 : 1)).slice(0, 7);
+      ul.innerHTML = r.map(x => `<li><button type="button" data-ps="fpick" data-s="${esc(x.s)}">${esc(ar() && x.a ? x.a : x.l)} <span>${esc(x.t)}</span></button></li>`).join('') || `<li class="ps-fnone">${T('No matches', 'لا نتائج')}</li>`; ul.hidden = false; });
+    q.addEventListener('keydown', e => { if (e.key === 'Enter') { const b = ul.querySelector('button'); if (b) b.click(); } if (e.key === 'Escape') { e.stopPropagation(); f.hidden = true; } });
   }
   function draw() { if (!raf && el) raf = requestAnimationFrame(frame); }
   function resize() {
@@ -510,9 +566,9 @@ const PSKY = (() => {
     const out = [];
     const vis = v => v[2] > 0.02;
     const near = v => Math.acos(Math.max(-1, Math.min(1, (({f}) => f[0] * v[0] + f[1] * v[1] + f[2] * v[2])(camera())))) * R2D;
-    bodies.filter(b => b.id !== 'sun' && vis(b.v) && b.mag < 2).forEach(b => out.push({n: ar() ? b.ar : b.en, v: b.v, m: b.mag}));
+    bodies.filter(b => b.id !== 'sun' && b.id !== 'iss' && vis(b.v) && b.mag < 2).forEach(b => out.push({n: ar() ? b.ar : b.en, v: b.v, m: b.mag}));
     for (const [i, nm] of D.NM) { if (D.M[i] > 1.6) break; const v = [E[i], N[i], U[i]]; if (vis(v)) out.push({n: ar() && nm[1] ? nm[1] : nm[0], v, m: D.M[i]}); }
-    if (target && target.kind !== 'con' && target.id !== 'sun') { const v = tVec({}); if (v && vis(v)) out.unshift({n: tName(), v, m: -99}); }
+    if (target && target.kind !== 'con' && target.id !== 'sun' && target.id !== 'iss') { const v = tVec({}); if (v && vis(v)) out.unshift({n: tName(), v, m: -99}); }
     // closest to where the phone points first, so the one in view is at the top
     return out.filter((x, i) => out.findIndex(y => y.n === x.n) === i).sort((a, b) => near(a.v) - near(b.v)).slice(0, 6);
   }
@@ -562,10 +618,11 @@ const PSKY = (() => {
     if (ar()) { el.dir = 'rtl'; el.lang = 'ar'; }
     const tname = spec ? '…' : '';
     el.innerHTML = `<canvas class="ps-gl" aria-hidden="true"></canvas><canvas aria-hidden="true"></canvas>
-      <div class="ps-top"><button type="button" class="ps-x" data-ps="close" aria-label="${T('Close', 'إغلاق')}">×</button><div class="ps-t"><b>${T('Point at the sky', 'وجّه هاتفك إلى السماء')} <span class="ps-wip">${T('Work in progress', 'قيد التطوير')}</span></b><span class="ps-pl"></span></div>
+      <div class="ps-top"><button type="button" class="ps-x" data-ps="close" aria-label="${T('Close', 'إغلاق')}">×</button><div class="ps-t"><b>${T('Point at the sky', 'وجّه هاتفك إلى السماء')} <span class="ps-wip">${T('Work in progress', 'قيد التطوير')}</span></b><span class="ps-pl"></span></div><button type="button" class="ps-x ps-fb" data-ps="find" aria-label="${T('Find something in the sky', 'ابحث عن شيء في السماء')}" aria-expanded="false"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
 </div>
       <div class="ps-arrow" hidden aria-hidden="true"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg></div>
       <div class="ps-ptr" hidden aria-hidden="true"><svg viewBox="0 0 44 44" width="44" height="44" fill="none" stroke="#ff6a3d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9V2h7M35 2h7v7M42 35v7h-7M9 42H2v-7"/></svg><span></span></div>
+      <div class="ps-find" hidden><div class="ps-fq"><input type="search" autocomplete="off" placeholder="${T('Find a star, planet, constellation or the ISS', 'ابحث عن نجم أو كوكب أو كوكبة أو محطة الفضاء')}" aria-label="${T('Find something in the sky', 'ابحث عن شيء في السماء')}"><ul hidden></ul></div><p class="ps-fnow"></p><button type="button" class="ps-fclr" data-ps="fclr" hidden>${T('Stop finding', 'أوقف البحث')}</button></div>
       <p class="ps-target" hidden></p><p class="ps-note" hidden></p>
       <div class="ps-aim" hidden aria-hidden="true"></div>
       <div class="ps-bot"><div class="ps-sheet" hidden role="dialog" aria-label="${T('Line up', 'محاذاة')}"></div><p class="ps-credit">${cul() === 's' ? T("Figures: al-Sufi's Book of the Fixed Stars (public domain), placed with Khalid al-Ajaji's Stellarium data (CC BY-ND 4.0)", 'الرسوم: كتاب صور الكواكب للصوفي (ملكية عامة)، بمواضع من بيانات خالد العجاجي في Stellarium (CC BY-ND 4.0)') : T('Art: Johan Meuris for Stellarium (Free Art License) · lines: Stellarium (CC BY-SA) · stars: Hipparcos via d3-celestial', 'الرسوم: يوهان ميوريس لبرنامج Stellarium (رخصة الفن الحر) · الخطوط: Stellarium (CC BY-SA) · النجوم: هيباركوس عبر d3-celestial')}</p><span class="ps-dir"></span>
@@ -582,11 +639,12 @@ const PSKY = (() => {
     ui = {dir: el.querySelector('.ps-dir'), tg: el.querySelector('.ps-target'), arrow: el.querySelector('.ps-arrow'), ptr: el.querySelector('.ps-ptr')};
     glc = el.querySelector('.ps-gl'); gl = glInit(glc); glc.hidden = !gl;
     glc.addEventListener('webglcontextlost', e => { e.preventDefault(); e.target.hidden = true; if (e.target === glc) { gl = null; draw(); } });   // fall back to drawing in 2D FONT = getComputedStyle(document.body).fontFamily;
-    el.addEventListener('click', onClick); addEventListener('resize', resize); addEventListener('orientationchange', resize); addEventListener('keydown', onKey);
+    el.addEventListener('click', onClick); bindFind(); addEventListener('resize', resize); addEventListener('orientationchange', resize); addEventListener('keydown', onKey);
     gestures();
     try { await load(); } catch (e) { el.querySelector('.ps-card').innerHTML = `<p>${T('The star data could not load. Check your connection and try again.', 'تعذّر تحميل بيانات النجوم. تحقّق من الاتصال وحاول مرة أخرى.')}</p><button type="button" class="pbtn" data-ps="close">${T('Close', 'إغلاق')}</button>`; return; }
     try { target = parseTarget(spec); } catch (e) { target = null; }
-    positions(); placeLine();
+    positions(); placeLine(); findUI();
+    if (typeof ISS !== 'undefined') ISS.load().then(() => { if (el) { issPos(); draw(); } });
     if (target) {
       const intro = el.querySelector('.ps-intro'); if (intro) intro.textContent = T(`Hold your phone up and move it around. An arrow shows you where ${tName()} is.`, `ارفع هاتفك وحرّكه في السماء، وسيدلّك سهم على مكان ${tName()}.`);
       const c = target.kind === 'con' ? D.cul[cul()][target.key] : null, t0 = c ? centreOf(c) : tVec({});
@@ -621,7 +679,7 @@ const PSKY = (() => {
     if (kind === 'star') { const hip = D.sn[val]; if (hip && D.H.has(hip)) { const nm = D.names[hip]; return {kind: 'star', hip, name: [val, nm && nm[1] && nm[0] === val ? nm[1] : '']}; }
       faint = true; return conT(extra); }   // too faint for the view: show its constellation instead
     if (kind === 'dso') return D.dso[val] ? {kind: 'dso', id: val, name: [extra || D.dso[val][2], '']} : null;
-    if (kind === 'body') { const B = {sun: ['Sun', 'الشمس'], moon: ['Moon', 'القمر'], mercury: ['Mercury', 'عطارد'], venus: ['Venus', 'الزهرة'], mars: ['Mars', 'المريخ'], jupiter: ['Jupiter', 'المشتري'], saturn: ['Saturn', 'زحل']}[val]; return B ? {kind: 'body', id: val, name: B} : null; }
+    if (kind === 'body') { const B = {sun: ['Sun', 'الشمس'], moon: ['Moon', 'القمر'], mercury: ['Mercury', 'عطارد'], venus: ['Venus', 'الزهرة'], mars: ['Mars', 'المريخ'], jupiter: ['Jupiter', 'المشتري'], saturn: ['Saturn', 'زحل'], iss: ['ISS', 'محطة الفضاء']}[val]; return B ? {kind: 'body', id: val, name: B} : null; }
     return null;
   }
   let faint = false;
@@ -648,6 +706,9 @@ const PSKY = (() => {
     else if (a === 'dso') { showDso = !showDso; b.setAttribute('aria-pressed', showDso); save(); draw(); }
     else if (a === 'nl' || a === 'nr') { nudge = norm(nudge + (a === 'nl' ? -3 : 3)); if (nudge > 180) nudge -= 360; save(); draw(); }
     else if (a === 'n0') { nudge = 0; lined = false; headK = null; comp = null; sm = null; save(); draw(); }   // back to the compass
+    else if (a === 'find') { const f = el.querySelector('.ps-find'); f.hidden = !f.hidden; b.setAttribute('aria-expanded', !f.hidden); if (!f.hidden) { findUI(); f.querySelector('input').focus(); } }
+    else if (a === 'fpick') { const f = el.querySelector('.ps-find'); f.querySelector('input').value = ''; f.querySelector('ul').hidden = true; f.hidden = true; el.querySelector('[data-ps=find]').setAttribute('aria-expanded', 'false'); setTarget(b.dataset.s); }
+    else if (a === 'fclr') { target = null; findUI(); el.querySelector('.ps-find').hidden = true; el.querySelector('[data-ps=find]').setAttribute('aria-expanded', 'false'); put(ui.tg, 'hidden', true); put(ui.arrow, 'hidden', true); draw(); }
     else if (a === 'lu') openLineUp();
     else if (a === 'luc') closeLineUp();
     else if (a === 'lux') { const it = luItems[+b.dataset.i]; if (it) { lineUp(it.v); nudge = 0; save(); } closeLineUp(); const n = el.querySelector('.ps-note'); n.hidden = false; n.textContent = T('Lined up. The view now follows your phone without the compass.', 'تمت المحاذاة. يتبع العرض هاتفك الآن دون البوصلة.'); setTimeout(() => { if (el && !n.dataset.cal) n.hidden = true; }, 3500); draw(); }

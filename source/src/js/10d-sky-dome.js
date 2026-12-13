@@ -19,6 +19,7 @@ const DOME = (() => {
   const ISSN = () => ar() ? 'محطة الفضاء' : 'ISS';
   function issLayer(c, P, ms, dpr, rd) {
     if (!v.planets || typeof ISS === 'undefined' || !ISS.ready(ms)) return;
+    if (playT && !(v.sel && v.sel.k === 'iss')) return;
     const p = place(), q = ISS.look(ms, p); if (!q) return;
     const col = rd ? '#ff6a55' : q.seen ? '#f3f5f9' : '#8f9bb3';
     c.save(); c.strokeStyle = col; c.lineWidth = 1.3 * dpr; c.lineCap = 'round';
@@ -54,7 +55,7 @@ const DOME = (() => {
     // in daylight or bright twilight, show the coming night instead (21:00), since the stars are not out yet
     try { const ms = when(), s = SKY.sun(ms); if (altaz(s.ra, s.dec, lstOf(ms, p.lon), p.lat)[0] > -10 && v.mins < 1260) v.mins = 1260; } catch (e) {}
   }
-  const fmtT = m => { m = ((m % 1440) + 1440) % 1440; const h = Math.floor(m / 60), mm = String(Math.round(m % 60)).padStart(2, '0'); return ar() ? `${(h % 12) || 12}:${mm} ${h < 12 ? 'ص' : 'م'}` : `${(h % 12) || 12}:${mm} ${h < 12 ? 'am' : 'pm'}`; };
+  const fmtT = m => { m = ((m % 1440) + 1440) % 1440; const h = Math.floor(m / 60), mm = String(Math.floor(m % 60 + 1e-6)).padStart(2, '0'); return ar() ? `${(h % 12) || 12}:${mm} ${h < 12 ? 'ص' : 'م'}` : `${(h % 12) || 12}:${mm} ${h < 12 ? 'am' : 'pm'}`; };
   const geo = () => { const b = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1); return {W: Math.round(b.width * dpr), H: Math.round(b.height * dpr), dpr}; };
   const req = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); }); };
   function starCol(i) { return D.C[i]; }
@@ -230,11 +231,13 @@ const DOME = (() => {
     let title = '', sub = '', page = '';
     if (s.type === 'con') { title = conName(s.k); sub = v.cu === 's' ? L.sufi : L.con; page = byKey[s.k] ? s.k : ''; }
     if (s.type === 'star') { const nm = D.NM.find(x => x[0] === s.i); title = nm ? (ar() && nm[1][1] ? nm[1][1] : nm[1][0]) : ''; sub = L.star + D.M[s.i].toFixed(2); }
-    if (s.type === 'body' && s.k === 'iss') { title = ar() ? 'محطة الفضاء الدولية' : 'International Space Station'; sub = issSub(); }
+    const isIss = s.type === 'body' && s.k === 'iss';
+    if (isIss) { title = ar() ? 'محطة الفضاء' : 'ISS'; sub = `${ar() ? 'محطة الفضاء الدولية' : 'International Space Station'} · ${issSub()}`; }
     else if (s.type === 'body') { const pl = PL.find(x => x[0] === s.k); title = s.k === 'moon' ? L.moon : pl[ar() ? 2 : 1]; sub = s.k === 'moon' ? '' : L.planet; }
     const [a, az] = selAltAz();
     box.querySelector('.dm-it').textContent = title; box.querySelector('.dm-is').textContent = sub;
     box.querySelector('.dm-ia').textContent = a > 0 ? `${Math.round(a)}° ${L.above}` : L.below;
+    box.querySelector('dl').style.display = isIss && a <= 0 ? 'none' : '';
     const more = [], nmEn = s.type === 'star' ? ((D.NM.find(x => x[0] === s.i) || [0, ['']])[1][0]) : '', sc = nmEn && sciStar(nmEn), nf = n => n.toLocaleString(ar() ? 'ar-EG' : 'en');
     if (s.type === 'star') { more.push([L.mag, L.magv + D.M[s.i].toFixed(2)]); if (sc) { more.push([L.dist, `${nf(Math.round(sc.dist))} ${L.ly}`]); more.push([L.surf, `${nf(sc.temp)} K, ${sc.cls}`]); } }
     if (s.type === 'body' && s.k === 'iss') issMore(more);
@@ -243,7 +246,7 @@ const DOME = (() => {
     box.querySelector('.dm-more').innerHTML = more.map(([k, x]) => `<dt>${esc(k)}</dt><dd>${esc(x)}</dd>`).join('');
     box.querySelector('.dm-id').textContent = a > 0 ? L.dirs[Math.round(az / 45) % 8] : '–';
     const op = box.querySelector('.dm-open'); op.hidden = !page; op.dataset.k = page;
-    box.querySelector('.dm-pt').dataset.k = s.type === 'con' ? s.k : '';
+    box.querySelector('.dm-pt').dataset.k = s.type === 'con' ? s.k : s.type === 'body' ? 'body:' + s.k : s.type === 'star' ? 'star:' + ((D.NM.find(x => x[0] === s.i) || [0, ['']])[1][0]) : '';
   }
   function zoomAt(f, sx, sy) { hint(); if (v.view === 'hz') { v.z = Math.max(1, Math.min(8, v.z * f)); v.px = 0; v.py = 0; req(); return; } const {W, H} = geo(); const nz = Math.max(1, Math.min(10, v.z * f)); f = nz / v.z; const ox = sx - W / 2, oy = sy - H / 2; v.px = ox - (ox - v.px) * f; v.py = oy - (oy - v.py) * f; v.z = nz; clamp(); req(); }
   function clamp() { const {W, H} = geo(); const R0 = Math.min(W, H) * .45, mx = R0 * (v.z - 1), my = R0 * (v.z - 1);   /* the map stays centred until you zoom in; then it moves only as far as the zoom allows */ v.px = Math.max(-mx, Math.min(mx, v.px)); v.py = Math.max(-my, Math.min(my, v.py)); }
@@ -339,7 +342,7 @@ const DOME = (() => {
       else if (a === 'all') { v.z = 1; v.px = 0; v.py = 0; draw(); }
       else if (a === 'ix') { v.sel = null; draw(); }
       else if (a === 'now') { setNow(); syncTime(); draw(); }
-      else if (a === 'play') { if (playT) { clearInterval(playT); playT = null; b.setAttribute('aria-pressed', 'false'); } else { b.setAttribute('aria-pressed', 'true'); playT = setInterval(() => { v.mins += 4; if (v.mins > 1800) v.mins = 1020; syncTime(); draw(); }, 50); } }
+      else if (a === 'play') { if (playT) { clearInterval(playT); playT = null; b.setAttribute('aria-pressed', 'false'); } else { b.setAttribute('aria-pressed', 'true'); playT = setInterval(() => { v.mins += v.sel && v.sel.k === 'iss' ? 0.05 : 4; if (v.mins > 1800) v.mins = 1020; syncTime(); draw(); }, 50); /* with the ISS selected, the night plays at about 60 times real speed: it crosses the sky in minutes */ } }
       else if (a === 'lay') { const p = el.querySelector('.dm-lay'); p.hidden = !p.hidden; b.setAttribute('aria-expanded', !p.hidden); }
       else if (a === 'open') { const k = b.dataset.k; close(); state.con = k; if (state.cul === 'astro' || TOOL_TABS.has(state.cul)) state.cul = 'science'; if (!hasLore(state.con, state.cul)) state.cul = 'science'; buildList(document.getElementById('q').value); render(); window.scrollTo({top: 0}); }
       else if (a === 'pt') { const k = b.dataset.k || ''; close(); PSKY.open(k); }
