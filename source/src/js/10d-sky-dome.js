@@ -15,6 +15,23 @@ const DOME = (() => {
       view: 'العرض', whole: 'السماء كاملة', hz: 'الأفق', facing: 'باتجاه', turnL: 'استدر يسارًا', turnR: 'استدر يمينًا', mag: 'السطوع', magv: 'القدر ', dist: 'المسافة', ly: 'سنة ضوئية', surf: 'حرارة السطح', rise: 'يشرق', high: 'أعلى ارتفاع', sets: 'يغيب', upAll: 'فوق الأفق طوال الليل', never: 'لا يظهر الليلة', sunset: 'الغروب', dark: 'الظلام', hzhint: 'اسحب لتستدير وتنظر إلى الأعلى، وكبّر بالقرص، واضغط على أي شيء.',
       dirs: ['الشمال', 'الشمال الشرقي', 'الشرق', 'الجنوب الشرقي', 'الجنوب', 'الجنوب الغربي', 'الغرب', 'الشمال الغربي'], nsew: ['ش', 'ج', 'ق', 'غ'], load: 'جارٍ تحميل النجوم…', fail: 'تعذّر تحميل بيانات النجوم. تحقّق من الاتصال وحاول مرة أخرى.'}};
   const PL = [['mercury', 'Mercury', 'عطارد', '#d8c8b0'], ['venus', 'Venus', 'الزهرة', '#fff4d6'], ['mars', 'Mars', 'المريخ', '#ff9a6e'], ['jupiter', 'Jupiter', 'المشتري', '#ffe7b8'], ['saturn', 'Saturn', 'زحل', '#f2dda6']];
+  // the International Space Station (05c-iss.js): a dot with a short dashed line for the last 4 minutes and a solid one for the next 4
+  const ISSN = () => ar() ? 'محطة الفضاء' : 'ISS';
+  function issLayer(c, P, ms, dpr, rd) {
+    if (!v.planets || typeof ISS === 'undefined' || !ISS.ready(ms)) return;
+    const p = place(), q = ISS.look(ms, p); if (!q) return;
+    const col = rd ? '#ff6a55' : q.seen ? '#f3f5f9' : '#8f9bb3';
+    c.save(); c.strokeStyle = col; c.lineWidth = 1.3 * dpr; c.lineCap = 'round';
+    [[-240, 0, true], [0, 240, false]].forEach(([a, b, past]) => {
+      c.setLineDash(past ? [2 * dpr, 4 * dpr] : []); c.globalAlpha = past ? .45 : .8; c.beginPath(); let pen = false;
+      for (let d = a; d <= b; d += 10) { const x = ISS.look(ms + d * 1e3, p), pp = x && P(x.ra, x.dec); if (!pp || pp[2] < -1) { pen = false; continue; } pen ? c.lineTo(pp[0], pp[1]) : c.moveTo(pp[0], pp[1]); pen = true; }
+      c.stroke(); });
+    c.restore();
+    const pp = P(q.ra, q.dec); if (!pp || pp[2] < -1) return;
+    v.bodies.push({k: 'iss', n: ISSN(), p: pp});
+    if (q.seen && !rd) { c.globalAlpha = .25; c.fillStyle = col; c.beginPath(); c.arc(pp[0], pp[1], 9 * dpr, 0, 7); c.fill(); c.globalAlpha = 1; }
+    c.fillStyle = col; c.save(); c.translate(pp[0], pp[1]); c.rotate(Math.PI / 4); c.fillRect(-3.2 * dpr, -3.2 * dpr, 6.4 * dpr, 6.4 * dpr); c.restore();   // a small diamond, unlike the round planets
+  }
   let el = null, cv = null, ctx = null, D = null, RA = null, DEC = null, raf = 0, playT = null, back = null;
   const v = {view: 'dome', az: 90, alt0: 30, cu: 'w', lines: true, names: true, stars: true, planets: true, sel: null, z: 1, px: 0, py: 0, Y: 0, M: 0, Dd: 0, mins: 1260, proj: [], cent: {}, bodies: [], geo: null};
   const t = () => T[state.lang === 'ar' ? 'ar' : 'en'], ar = () => state.lang === 'ar';
@@ -72,6 +89,7 @@ const DOME = (() => {
       for (const [k, en, a, col] of PL) { const q = SKY.planet(k, ms), pp = P(q.ra, q.dec); if (!pp) continue; v.bodies.push({k, n: ar() ? a : en, p: pp});
         c.fillStyle = rd ? '#ff6a55' : col; c.beginPath(); c.arc(pp[0], pp[1], 3.4 * dpr, 0, 7); c.fill(); c.globalAlpha = .22; c.beginPath(); c.arc(pp[0], pp[1], 8 * dpr, 0, 7); c.fill(); c.globalAlpha = 1; }
     }
+    issLayer(c, P, ms, dpr, rd);
     // names, placed by importance and never on top of each other
     const boxes = [], fs = Math.round(12.5 * dpr), font = `"Readex Pro", system-ui, sans-serif`;
     const free = (x, y, w, h) => !boxes.some(b => x < b[0] + b[2] && x + w > b[0] && y < b[1] + b[3] && y + h > b[1]);
@@ -127,6 +145,7 @@ const DOME = (() => {
       for (const [k, en, a, col] of PL) { const q = SKY.planet(k, ms), pp = P(q.ra, q.dec); if (!pp || pp[2] < -1) continue; v.bodies.push({k, n: ar() ? a : en, p: pp});
         c.fillStyle = rd ? '#ff6a55' : col; c.beginPath(); c.arc(pp[0], pp[1], 3.8 * dpr, 0, 7); c.fill(); c.globalAlpha = .22; c.beginPath(); c.arc(pp[0], pp[1], 9 * dpr, 0, 7); c.fill(); c.globalAlpha = 1; }
     }
+    issLayer(c, P, ms, dpr, rd);
     // the ground, the horizon and the compass along it
     c.beginPath(); for (let d = -120; d <= 120; d += 2) { const [x, y] = XY(0, az0 + d); d === -120 ? c.moveTo(x, y) : c.lineTo(x, y); }
     c.lineTo(W + 50, H + 50); c.lineTo(-50, H + 50); c.closePath(); c.fillStyle = rd ? '#0a0000' : '#070b15'; c.fill();
@@ -152,6 +171,7 @@ const DOME = (() => {
   function facing() { const f = el && el.querySelector('.dm-fc'); if (f) f.textContent = v.view === 'hz' ? `${t().facing} ${t().dirs[Math.round(((v.az % 360) + 360) % 360 / 45) % 8]}` : ''; }
   // when the selection rises, is highest and sets, through the chosen night
   function night(s) {
+    if (s.type === 'body' && s.k === 'iss') return null;
     const p = place(), t0 = localUTC(v.Y, v.M, v.Dd, 12, p.tz), pos = ms => { if (s.type === 'star') return [RA[s.i], DEC[s.i]]; if (s.type === 'body') { const q = s.k === 'moon' ? SKY.moon(ms) : SKY.planet(s.k, ms); return [q.ra, q.dec]; } return null; };
     let rise = null, set = null, hi = -99, hiT = 0, prev = null, ever = false;
     for (let k = 0; k <= 144; k++) { const ms = t0 + k * 6e5, rd = pos(ms); if (!rd) return null; const a = altaz(rd[0], rd[1], lstOf(ms, p.lon), p.lat)[0];
@@ -179,21 +199,45 @@ const DOME = (() => {
   function selAltAz() {
     const s = v.sel, ms = when(), {lst, lat} = v.geo; let ra, dec;
     if (s.type === 'star') { ra = RA[s.i]; dec = DEC[s.i]; }
+    else if (s.type === 'body' && s.k === 'iss') { const q = ISS.ready(ms) && ISS.look(ms, place()); return q ? [q.alt, q.az] : [-90, 0]; }
     else if (s.type === 'body') { const q = s.k === 'moon' ? SKY.moon(ms) : SKY.planet(s.k, ms); ra = q.ra; dec = q.dec; }
     else { const c = (D.cul[v.cu] || {})[s.k] || (D.cul.w || {})[s.k]; let x = 0, y = 0, zz = 0; c.li.forEach(ln => ln.forEach(i => { x += D.X[i]; y += D.Y[i]; zz += D.Z[i]; })); ra = (Math.atan2(y, x) / R + 360) % 360; dec = Math.atan2(zz, Math.hypot(x, y)) / R; }
     return altaz(ra, dec, lst, lat);
+  }
+  // the ISS in the info box: can it be seen right now, how far, and its next visible pass
+  function issSub() {
+    const ms = when(), q = ISS.ready(ms) && ISS.look(ms, place());
+    if (!q) return ar() ? 'لا بيانات لمدارها الآن' : 'No orbit data right now';
+    if (q.alt <= 0) return ar() ? 'تحت الأفق الآن' : 'Below the horizon';
+    if (q.sunAlt > -6) return ar() ? 'السماء مضيئة جدًا لرؤيتها' : 'The sky is too bright to see it';
+    if (!q.lit) return ar() ? 'في ظل الأرض، فلا تُرى' : "In the Earth's shadow";
+    return ar() ? 'تُرى الآن' : 'Visible now';
+  }
+  let issNext = {};
+  function issMore(more) {
+    const ms = when(), p = place(), q = ISS.ready(ms) && ISS.look(ms, p); if (!q) return;
+    const nf = n => n.toLocaleString(ar() ? 'ar-EG' : 'en'), L = t();
+    if (q.alt > 0) more.push([ar() ? 'المسافة' : 'Distance', `${nf(Math.round(q.range))} ${ar() ? 'كم' : 'km'}`]);
+    if (q.seen) more.push([L.mag, L.magv + '\u2066' + q.mag.toFixed(1) + '\u2069']);   // kept left to right, so the minus stays in front in Arabic
+    const key = Math.floor(ms / 6e4) + p.en + q.seen;   // the info box is redrawn as you drag, so work out the next pass only once
+    if (issNext.key !== key) issNext = {key, nx: ISS.passes(p, ms + (q.seen ? 10 * 6e4 : 0), 5)[0]};
+    const nx = issNext.nx;
+    const mins = t0 => (t0 - localUTC(v.Y, v.M, v.Dd, 0, p.tz)) / 6e4, day = t0 => fmtD(t0 + p.tz * 36e5 - (t0 + p.tz * 36e5) % 864e5, ar() ? 'ar' : 'en', {weekday: 'short', day: 'numeric', month: 'short'});
+    more.push([ar() ? 'المرور المرئي التالي' : 'Next visible pass', nx ? [day(nx.start), fmtT(mins(nx.start) % 1440), `${ar() ? 'من' : 'from the'} ${L.dirs[Math.round(nx.a0.az / 45) % 8]}`].join(ar() ? '، ' : ', ') : (ar() ? 'لا شيء في الأيام الخمسة القادمة' : 'None in the next 5 days')]);
   }
   function info() {
     const box = el.querySelector('.dm-info'), s = v.sel, L = t(); box.hidden = !s; if (!s) return;
     let title = '', sub = '', page = '';
     if (s.type === 'con') { title = conName(s.k); sub = v.cu === 's' ? L.sufi : L.con; page = byKey[s.k] ? s.k : ''; }
     if (s.type === 'star') { const nm = D.NM.find(x => x[0] === s.i); title = nm ? (ar() && nm[1][1] ? nm[1][1] : nm[1][0]) : ''; sub = L.star + D.M[s.i].toFixed(2); }
-    if (s.type === 'body') { const pl = PL.find(x => x[0] === s.k); title = s.k === 'moon' ? L.moon : pl[ar() ? 2 : 1]; sub = s.k === 'moon' ? '' : L.planet; }
+    if (s.type === 'body' && s.k === 'iss') { title = ar() ? 'محطة الفضاء الدولية' : 'International Space Station'; sub = issSub(); }
+    else if (s.type === 'body') { const pl = PL.find(x => x[0] === s.k); title = s.k === 'moon' ? L.moon : pl[ar() ? 2 : 1]; sub = s.k === 'moon' ? '' : L.planet; }
     const [a, az] = selAltAz();
     box.querySelector('.dm-it').textContent = title; box.querySelector('.dm-is').textContent = sub;
     box.querySelector('.dm-ia').textContent = a > 0 ? `${Math.round(a)}° ${L.above}` : L.below;
     const more = [], nmEn = s.type === 'star' ? ((D.NM.find(x => x[0] === s.i) || [0, ['']])[1][0]) : '', sc = nmEn && sciStar(nmEn), nf = n => n.toLocaleString(ar() ? 'ar-EG' : 'en');
     if (s.type === 'star') { more.push([L.mag, L.magv + D.M[s.i].toFixed(2)]); if (sc) { more.push([L.dist, `${nf(Math.round(sc.dist))} ${L.ly}`]); more.push([L.surf, `${nf(sc.temp)} K, ${sc.cls}`]); } }
+    if (s.type === 'body' && s.k === 'iss') issMore(more);
     const nt = s.type !== 'con' ? night(s) : null;
     if (nt) { if (!nt.ever) more.push([L.rise, L.never]); else { if (nt.rise) more.push([L.rise, nt.rise]); more.push([L.high, `${nt.hiT}, ${nt.hi}°`]); if (nt.set) more.push([L.sets, nt.set]); if (!nt.rise && !nt.set) more.push(['', L.upAll]); } }
     box.querySelector('.dm-more').innerHTML = more.map(([k, x]) => `<dt>${esc(k)}</dt><dd>${esc(x)}</dd>`).join('');
@@ -221,6 +265,7 @@ const DOME = (() => {
     for (const k in D.cul.s || {}) { const c = D.cul.s[k]; out.push({l: c.n[0], a: c.n[1], type: 'con', k, cu: 's'}); }
     D.NM.forEach(([i, nm]) => { if (D.M[i] < 3.5) out.push({l: nm[0], a: nm[1] || '', type: 'star', i}); });
     PL.forEach(([k, en, a]) => out.push({l: en, a, type: 'body', k})); out.push({l: 'Moon', a: 'القمر', type: 'body', k: 'moon'});
+    out.push({l: 'ISS (International Space Station)', a: 'محطة الفضاء الدولية', type: 'body', k: 'iss'});
     return out;
   }
   let SL = [];
@@ -325,7 +370,9 @@ const DOME = (() => {
       if (!RA) { RA = new Float32Array(D.n); DEC = new Float32Array(D.n); for (let i = 0; i < D.n; i++) { RA[i] = (Math.atan2(D.Y[i], D.X[i]) / R + 360) % 360; DEC[i] = Math.asin(Math.max(-1, Math.min(1, D.Z[i]))) / R; } }
       el.innerHTML = html(); cv = el.querySelector('.dm-cv'); ctx = cv.getContext('2d'); SL = searchList(); bind(); syncTime();
       if (v.view === 'hz') bestFacing();
-      ro = new ResizeObserver(() => { if (v.view !== 'hz') clamp(); draw(); }); ro.observe(el); draw(); el.querySelector('[data-dm=x]').focus({preventScroll: true});
+      ro = new ResizeObserver(() => { if (v.view !== 'hz') clamp(); draw(); }); ro.observe(el); draw();
+      if (typeof ISS !== 'undefined') ISS.load().then(() => { if (el) { draw(); if (v.sel) info(); goSel(); } });
+      goSel(); el.querySelector('[data-dm=x]').focus({preventScroll: true});
     }).catch(() => { if (el) el.innerHTML = `<div class="dm-fail"><p>${t().fail}</p><button type="button" class="dm-pri" data-dmf>${t().close}</button></div>`; const b = el && el.querySelector('[data-dmf]'); if (b) b.onclick = close; });
   }
   function close() {
@@ -334,5 +381,14 @@ const DOME = (() => {
     if (back && back.focus && back !== document.body) back.focus({preventScroll: true});
   }
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-dome]'); if (b) open(); });
-  return {open, close, isOpen: () => !!el};
+  // open at a given moment (e.g. an ISS pass), with something selected
+  // centre the map on what openAt selected, once it can be drawn
+  function goSel() { if (!v.fly || !el || !D) return; const sp = selPos(); if (!sp) return; v.fly = false; flyTo(sp[0], sp[1], 1.8); }
+  function openAt(ms, sel) {
+    open(); const p = place(), d = new Date(ms + p.tz * 36e5); let Y = d.getUTCFullYear(), M = d.getUTCMonth(), Dd = d.getUTCDate(), mi = d.getUTCHours() * 60 + d.getUTCMinutes();
+    if (mi < 720) { const q = new Date(Date.UTC(Y, M, Dd - 1)); Y = q.getUTCFullYear(); M = q.getUTCMonth(); Dd = q.getUTCDate(); mi += 1440; }
+    v.Y = Y; v.M = M; v.Dd = Dd; v.mins = Math.max(1020, Math.min(1800, mi)); if (sel) { v.sel = sel; v.fly = true; }
+    if (D && el && el.querySelector('.dm-cv')) { syncTime(); draw(); goSel(); }
+  }
+  return {open, openAt, close, isOpen: () => !!el};
 })();

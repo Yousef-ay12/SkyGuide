@@ -156,3 +156,11 @@ span.hm-eb { display: block; }
 .sch-pnotes .agnote { min-height: 96px; border-style: solid; border-radius: var(--r-in, 14px); padding: 10px 12px; }
 .sch-pnbar { display: flex; justify-content: flex-end; margin-top: 4px; }
 .sch-pnbar [hidden] { display: none; }
+
+/* Tonight: the Space Station's next visible passes */
+.tn-iss .tn-issin { margin: -4px 0 14px; font-size: 15px; max-width: 40em; }
+.tn-issb { font: inherit; color: inherit; text-align: start; border: 0; cursor: pointer; display: flex; flex-direction: column; }
+.tn-issb em { font-style: normal; font-size: 14px; color: var(--accent); margin-top: 10px; }
+.tn-issb:hover, .tn-issb:focus-visible { background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.tn-isscr { font-size: 13.5px; margin: 12px 0 0; }
+.tn-issnote { font-size: 15px; }

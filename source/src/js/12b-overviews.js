@@ -63,6 +63,7 @@ function astroHubHTML(lang) {
   let h = `<div class="hub ahub tn-page${ar ? ' rtl' : ''}"${ar ? ' dir="rtl" lang="ar"' : ''} style="--cc:var(--c-cal)">`;
   // tonight: the night at the chosen place, how high the best things climb, and My night beside it
   try { h += tonightHTML(lang); } catch (e) {}
+  try { h += issBox(lang); } catch (e) {}
   const l = AG.active();
   let mn = `<aside class="tn-tour"><h3>${ar ? 'ليلتي' : 'My night'}</h3><p class="muted">${ar ? (l.items.length ? `${l.items.length} مختارات` : 'لم تضف شيئًا بعد') : (l.items.length ? `${l.items.length} ${l.items.length === 1 ? 'pick' : 'picks'}` : 'Nothing added yet')}</p>`;
   if (!l.items.length) mn += `<p class="muted ah-empty">${ar ? 'اضغط «+» بجانب أي جرم في الرسم، أو «+ ليلتي» على أي كوكبة أو قصة أو كوكب.' : 'Tap + beside anything on the chart, or + My night on any constellation, story or planet.'}</p>`;
@@ -139,3 +140,32 @@ document.addEventListener('click', ev => {
   const a = ev.target.closest('[data-astro]'); if (a) { setCulture(a.dataset.astro); window.scrollTo({top: 0}); return; }
   if (ev.target.closest('[data-astrosched]')) { SCHED.openSchedule(); setCulture('guide'); window.scrollTo({top: 0}); }
 });
+
+// ---- the International Space Station on Tonight: its next visible passes from the chosen place (05c-iss.js) ----
+function issPassesHTML(lang, failed) {
+  const ar = lang === 'ar', pl = placeObj(), tz = pl.tz, now = Date.now();
+  if (!ISS.ready(now)) return `<p class="muted tn-issnote">${navigator.onLine === false || failed ? (failed && navigator.onLine !== false ? (ar ? 'تعذّر تحميل مدار محطة الفضاء الآن. حاول لاحقًا.' : "The Space Station's orbit could not be downloaded right now. Try again later.") : ar ? 'اتصل بالإنترنت مرة واحدة لتحصل على مدار محطة الفضاء، ثم يعمل هذا دون اتصال لأسبوع تقريبًا.' : "Connect to the internet once to get the Space Station's orbit. After that this works offline for about a week.") : (ar ? 'جارٍ تحميل مدار محطة الفضاء…' : "Loading the Space Station's orbit…")}</p>`;
+  const ps = ISS.passes(pl, now - 5 * 6e4, 5).filter(x => x.end > now).slice(0, 4);
+  const dirs = ar ? ['الشمال', 'الشمال الشرقي', 'الشرق', 'الجنوب الشرقي', 'الجنوب', 'الجنوب الغربي', 'الغرب', 'الشمال الغربي'] : ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
+  const dir = a => dirs[Math.round(a / 45) % 8], hm = t => { const d = new Date(t + tz * 36e5); return String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0'); };
+  const dayOf = t => Math.floor((t + tz * 36e5) / 864e5), today = dayOf(now);
+  const when = t => { const dd = dayOf(t) - today, h = new Date(t + tz * 36e5).getUTCHours();
+    const lbl = dd === 0 ? (h < 12 ? (ar ? 'فجر اليوم' : 'This morning') : (ar ? 'الليلة' : 'Tonight')) : dd === 1 && h < 12 ? (ar ? 'فجر الغد' : 'Tomorrow morning') : dd === 1 ? (ar ? 'مساء الغد' : 'Tomorrow evening') : fmtD(t + tz * 36e5, lang, {weekday: 'long', day: 'numeric', month: 'short'});
+    return `${lbl} · ${hm(t)}`; };
+  const num = x => Number(x).toLocaleString(ar ? 'ar-EG' : 'en-US');
+  const bright = m => m < -3 ? (ar ? 'ساطعة جدًا' : 'Very bright') : m < -1.5 ? (ar ? 'ساطعة' : 'Bright') : (ar ? 'خافتة نسبيًا' : 'Fairly faint');
+  let h = '';
+  if (!ps.length) h = `<p class="muted tn-issnote">${ar ? `لا مرور مرئيًا من ${esc(pl.ar || pl.en)} في الأيام الخمسة القادمة. لا تُرى المحطة إلا بعد الغروب أو قبل الشروق بساعات قليلة، حين تكون في ضوء الشمس والسماء مظلمة.` : `No visible passes from ${esc(pl.en)} in the next 5 days. The station can only be seen in the hours after sunset or before sunrise, when it is in sunlight and your sky is dark.`}</p>`;
+  else h = `<div class="tn-evs">${ps.map(x => { const mins = Math.max(1, Math.round((x.end - x.start) / 6e4));
+    const txt = ar ? `تظهر من ${dir(x.a0.az)} وتتجه إلى ${dir(x.a1.az)}، لمدة ${num(mins)} ${mins <= 10 && mins > 2 ? 'دقائق' : 'دقيقة'} تقريبًا. ${bright(x.mag)} (القدر \u2066${num(x.mag.toFixed(1))}\u2069).${x.shadow ? ' تختفي في ظل الأرض قبل أن تغيب.' : ''}`
+      : `Appears in the ${dir(x.a0.az)} and moves to the ${dir(x.a1.az)}, for about ${mins} minute${mins === 1 ? '' : 's'}. ${bright(x.mag)} (magnitude ${x.mag.toFixed(1)}).${x.shadow ? " It fades into the Earth's shadow before it sets." : ''}`;
+    return `<button type="button" class="tn-ev tn-issb" data-isspass="${x.tMax}"><span>${esc(when(x.start))}</span><b>${ar ? `حتى ${num(Math.round(x.max.alt))}° فوق الأفق` : `Up to ${Math.round(x.max.alt)}° high`}</b><p>${esc(txt)}</p><em>${ar ? 'اعرضها على خريطة السماء' : 'Show on the sky map'}</em></button>`; }).join('')}</div>`;
+  const got = ISS.got ? fmtD(ISS.got + tz * 36e5, lang, {day: 'numeric', month: 'long'}) : '';
+  return h + `<p class="muted tn-isscr">${ar ? `بيانات المدار من <a href="https://celestrak.org" target="_blank" rel="noopener">CelesTrak</a>${got ? `، حُدّثت في ${esc(got)}` : ''}. الأوقات بتوقيت ${esc(pl.ar || pl.en)}.` : `Orbit data from <a href="https://celestrak.org" target="_blank" rel="noopener">CelesTrak</a>${got ? `, updated ${esc(got)}` : ''}. Times for ${esc(pl.en)}.`}</p>`;
+}
+function issBox(lang) {
+  const ar = lang === 'ar';
+  setTimeout(() => { ISS.load().then(ok => { const b = document.querySelector('[data-iss]'); if (b) b.innerHTML = issPassesHTML(b.dataset.iss, !ok); }); }, 0);
+  return `<section class="tn-iss" aria-labelledby="tn-iss-h"><h3 class="tn-h3" id="tn-iss-h">${ar ? 'محطة الفضاء الدولية' : 'The Space Station'}</h3><p class="muted tn-issin">${ar ? 'متى تراها تعبر سماءك: نقطة ساطعة تتحرك بثبات ولا تومض، وتعبر السماء في بضع دقائق.' : 'When you can see it cross your sky: a bright, steady dot that does not blink, and crosses in a few minutes.'}</p><div data-iss="${lang}">${issPassesHTML(lang)}</div></section>`;
+}
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-isspass]'); if (b) DOME.openAt(+b.dataset.isspass, {type: 'body', k: 'iss'}); });

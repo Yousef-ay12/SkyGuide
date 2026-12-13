@@ -15,6 +15,9 @@ The site at https://yousef-ay12.github.io/SkyGuide/ is built from these files.
   `src/js/04b2-home-extra.js` (tonight's sky, the coming events and "same stars, six ways" on the home page),
   `src/js/09l-bright.js` (the Brightest stars page) and `src/css/11-additions.css` (styles for these, and for the
   Notes box of the My night schedule). `src/js/12a-schedule.js` draws the schedule's PDF and picture in the site's look.
+- `src/js/05c-iss.js`: the International Space Station. It downloads the orbit (TLE) from CelesTrak, keeps it on the
+  device, and works out positions with SGP4. The Sky map draws it (10d-sky-dome.js) and Tonight lists its visible passes
+  (12b-overviews.js).
 - `src/sw.js`: the offline helper (the build fills in the file list); it also serves the pictures saved with
   Save pictures for offline (Settings)
 - `data/`: stories and charts (`lore.json`), star positions, calendar places, constellation patterns, and the
